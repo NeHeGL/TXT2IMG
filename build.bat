@@ -4,6 +4,16 @@ title TXT2IMG - Build
 
 cd /d "%~dp0"
 
+rem -- the .NET 8 SDK: if it is missing, offer to install it with winget --
+dotnet --list-sdks 2>nul | findstr /b "8." >nul
+if errorlevel 1 if not defined CI (
+    echo The .NET 8 SDK was not found.
+    choice /m "Install it now with winget"
+    if not errorlevel 2 winget install -e --id Microsoft.DotNet.SDK.8 --accept-package-agreements --accept-source-agreements
+    set "PATH=%ProgramFiles%\dotnet;%PATH%"
+)
+
+
 echo.
 echo  ============================================================
 echo   TXT2IMG - Build
@@ -14,7 +24,7 @@ where dotnet >nul 2>&1
 if errorlevel 1 (
     echo  [ERROR] .NET SDK not found. Install the .NET 8 SDK from:
     echo          https://dotnet.microsoft.com/download/dotnet/8.0
-    pause
+    if not defined CI pause
     exit /b 1
 )
 
@@ -23,9 +33,13 @@ dotnet publish TXT2IMG.csproj -c Release -r win-x64 --self-contained true -p:Win
 if errorlevel 1 (
     echo.
     echo  [ERROR] Build failed. See errors above.
-    pause
+    if not defined CI pause
     exit /b 1
 )
 
+rem Debug symbols and import libraries are not needed to run the app
+powershell -NoProfile -Command "Get-ChildItem publish -Recurse -Include *.pdb,*.Debug.dll,*.lib | Remove-Item -Force"
+
 echo.
-echo  [OK] Build complete. TXT2IMG.exe is in publishpause
+echo  [OK] Build complete. TXT2IMG.exe is in the publish folder.
+if not defined CI pause
