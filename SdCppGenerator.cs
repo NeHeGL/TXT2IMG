@@ -1,0 +1,165 @@
+using System.Diagnostics;
+using System.Text;
+
+namespace TXT2IMG;
+
+public sealed record GenerationRequest(
+    EngineDefinition Engine,
+    string Prompt,
+    int Width,
+    int Height,
+    int Count,
+    byte[]? InitImage = null,
+    float Strength = 0.62f);
+
+public interface IImageGenerator
+{
+    Task<IReadOnlyList<byte[]>> GenerateAsync(
+        GenerationRequest request,
+        IProgress<string>? status = null,
+        Func<int, byte[], Task>? onImage = null,
+        IProgress<double>? fill = null,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Runs Klein / Z-Image through stable-diffusion.cpp (Vulkan). One sd-cli process per image: the model loads, draws
+/// one picture and exits, so the GPU is free again for the upscaler and nothing stays resident between clicks.
+/// A click makes <see cref="BatchSize"/> images with different seeds; <c>onImage</c> is awaited after each one, so
+/// finishing steps (filters, upscale) run one image at a time and never overlap the next draw on the GPU.
+/// </summary>
+public sealed class SdCppGenerator : IImageGenerator
+{
+    public const int BatchSize = 5;
+
+    // Image decode runs in tiles: without this the 2048-pixel decode crashes the runtime (measured).
+    private static readonly string[] CommonArgs = ["--vae-tiling", "--diffusion-fa"];
+
+    public async Task<IReadOnlyList<byte[]>> GenerateAsync(
+        GenerationRequest request,
+        IProgress<string>? status = null,
+        Func<int, byte[], Task>? onImage = null,
+        IProgress<double>? fill = null,
+        CancellationToken cancellationToken = default)
+    {
+        var engine = request.Engine;
+        if (!EngineStore.IsReady(engine))
+        {
+            status?.Report("Downloading...");
+            var progress = new Progress<(long Downloaded, long Total)>(p =>
+            {
+                var fraction = p.Total > 0 ? (double)p.Downloaded / p.Total : 0;
+                status?.Report($"Downloading {(int)(fraction * 100)}%");
+                fill?.Report(fraction);
+            });
+            await EngineStore.EnsureAsync(engine, progress, cancellationToken);
+            fill?.Report(1.0);
+        }
+
+        var workFolder = Path.Combine(Path.GetTempPath(), "TXT2IMG");
+        Directory.CreateDirectory(workFolder);
+
+        string? initPath = null;
+        if (request.InitImage is not null)
+        {
+            initPath = Path.Combine(workFolder, $"init-{Guid.NewGuid():N}.png");
+            await File.WriteAllBytesAsync(initPath, request.InitImage, cancellationToken);
+        }
+
+        try
+        {
+            var images = new List<byte[]>(request.Count);
+            fill?.Report(0.0);
+            for (var i = 0; i < request.Count; i++)
+            {
+                status?.Report(i == 0 ? "Loading..." : $"Generating {i + 1} of {request.Count}");
+                var bytes = await RunOneAsync(request, initPath, workFolder, Random.Shared.Next(1, int.MaxValue), cancellationToken);
+                images.Add(bytes);
+                if (onImage is not null)
+                    await onImage(i, bytes);
+                fill?.Report((double)images.Count / request.Count);
+            }
+
+            return images;
+        }
+        finally
+        {
+            if (initPath is not null)
+                TryDelete(initPath);
+        }
+    }
+
+    private static async Task<byte[]> RunOneAsync(
+        GenerationRequest request, string? initPath, string workFolder, int seed, CancellationToken ct)
+    {
+        var engine = request.Engine;
+        var outPath = Path.Combine(workFolder, $"out-{Guid.NewGuid():N}.png");
+
+        var psi = new ProcessStartInfo(EngineStore.RuntimeExe)
+        {
+            WorkingDirectory = EngineStore.RuntimeFolder,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+        };
+
+        // ArgumentList keeps the prompt intact (quotes, punctuation) with no shell quoting involved.
+        void Add(params string[] a) { foreach (var s in a) psi.ArgumentList.Add(s); }
+        Add("--diffusion-model", EngineStore.PathOf(EngineStore.ModelFor(engine)));
+        Add("--llm", EngineStore.PathOf(Engines.TextEncoder));
+        Add("--vae", EngineStore.PathOf(engine.Vae));
+        Add("-p", request.Prompt);
+        Add("--cfg-scale", engine.Guidance.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add("--steps", engine.Steps.ToString());
+        Add("-s", seed.ToString());
+        Add("-W", request.Width.ToString(), "-H", request.Height.ToString());
+        if (initPath is not null)
+            Add("-i", initPath, "--strength", request.Strength.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add(CommonArgs);
+        Add("-o", outPath);
+
+        using var process = new Process { StartInfo = psi };
+        var log = new StringBuilder();
+        process.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (log) log.AppendLine(e.Data); };
+        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (log) log.AppendLine(e.Data); };
+
+        try
+        {
+            process.Start();
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            await process.WaitForExitAsync(ct);
+
+            if (process.ExitCode != 0 || !File.Exists(outPath))
+                throw new InvalidOperationException(
+                    $"The image engine stopped (exit code {process.ExitCode}).\n\n{Tail(log)}");
+
+            return await File.ReadAllBytesAsync(outPath, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { /* already gone */ }
+            throw;
+        }
+        finally
+        {
+            TryDelete(outPath);
+        }
+    }
+
+    private static string Tail(StringBuilder log)
+    {
+        string text;
+        lock (log) text = log.ToString();
+        var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return string.Join('\n', lines.TakeLast(6));
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { File.Delete(path); } catch { /* temp file; harmless if it stays */ }
+    }
+}

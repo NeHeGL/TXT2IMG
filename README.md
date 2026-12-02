@@ -20,15 +20,15 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 
 ## Features
 
-- **Local generation** — prompts and images stay on your PC; the only network use is the one-time model download on first run
-- **DreamShaper XL Lightning only** — one fast, high-quality model (see [Models](#models) for why SDXL Base was dropped)
-- **35 style presets** — alphabetized in the dropdown, each with a live description and neighbor-fencing negatives (see [Styles](#styles)). Mix of hand-tuned DreamShaper recipes and StyleSelectorXL templates adapted for Lightning.
+- **Local generation** — prompts and images stay on your PC; the only network use is the one-time model download on first use
+- **Model picker** — FLUX.2 Klein or Z-Image Turbo; each downloads on first selection, and any or all can be installed (see [Models](#models))
+- **35 style presets** — alphabetized in the dropdown, each with a live description, worded and tested for each model (see [Styles](#styles))
 - **Aspect ratio picker** — Square, Landscape/Portrait 16:9, Landscape/Portrait 4:3 (defaults to Landscape 16:9)
-- **Resolution** — **768** (fast), **896** (sharper), or **Native** (~1 megapixel: 1024², 1344×768, 1152×896 and their portrait twins — the sizes SDXL was trained on, so framing and anatomy look more natural). Native turns on low-memory mode automatically on GPUs under 24 GB (about 6 GB peak instead of ~14.6 GB, same pixels).
-- **AI upscale** — optional **1080p / 2K / 4K** long edge after each image using Real-ESRGAN x4plus (BSD-3-Clause) on your GPU; the 64 MB model downloads once on first use (preview/save/export; img2img **"New Variation"** still uses native GPU resolution)
+- **Resolution** — long edge of **1024**, **1536** or **2048 (2K)**; both models stay clean through 2K on a 16 GB card
+- **AI upscale** — optional **1080p / 2K / 4K** long edge after each image using Real-ESRGAN x4plus (BSD-3-Clause) on your GPU; sharper edges, hair and fabric, with fine texture added back; the 64 MB model downloads once on first use
 - **Generates 5 variations per prompt** so you can pick the best result in one pass
-- **"New Variation" button** — img2img tweak of the selected result (same prompt/layout, new details)
-- **Model download progress** — first-run download fills the **Generate** button with percent; status text cycles yellow notice → green download message → **"New Variation"** hint; downloads resume if interrupted
+- **"New Variation" button** — image-to-image tweak of the selected result (same prompt/layout, new details)
+- **Model download progress** — first-use download fills the **Generate** button with percent; downloads resume if interrupted
 - **Copy to clipboard or save as PNG** — save suggests a filename that includes the panel number and style, e.g. `fairy-with-wings-2-icon.png`; PNGs also embed the prompt and style as metadata
 
 ---
@@ -36,8 +36,8 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 ## Usage
 
 1. Type a prompt and press Enter (or click **Generate**)
-2. Pick a **Style** and **Aspect Ratio** — the panel next to the results shows a description of the selected style
-3. Pick **Resolution** (**768**, **896** or **Native**) and optionally **Upscale** (1080p / 2K / 4K) for export size
+2. Pick a **Model**, a **Style** and an **Aspect Ratio** — the panel next to the results describes the selected style
+3. Pick **Resolution** (1024, 1536 or 2048) and optionally **Upscale** (1080p / 2K / 4K) for export size
 4. Click any of the 5 results to preview it; use **"New Variation"** on a keeper for another take
 5. **Copy to Clipboard** or **Save as PNG**
 
@@ -45,34 +45,43 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 
 ## Styles
 
-The style presets are the heart of this app, and getting them right took the bulk of the development time. A style is not a single keyword bolted onto your prompt — each one is a carefully assembled recipe of positive terms, a tailored **negative** prompt, and per-style tuning (guidance scale, inference steps, and in some cases medium locks and grayscale enforcement). They were built and refined over many rounds of side-by-side generation, comparing the same subject across styles, watching for the specific ways DreamShaper Lightning drifts, and pushing each look back into its own lane.
-
-Most of that work was **differentiation**. Left alone, a small distilled model happily collapses neighboring styles into the same image: Oil Painting slides into Graphic Oil's palette-knife slabs, Cartoon and Anime and Comic Book blur together, flat/vector styles quietly render as photos, and half the palette drifts toward the same "red-and-black poster" look. Every style therefore carries negative-prompt terms aimed squarely at its closest neighbor, so the lineup stays visually distinct:
+The style presets are the heart of this app. Each style is a short, plain-language description added after your prompt, written and tested separately for each model, because the two read style words differently. The paper-craft styles are phrased as "an artwork made entirely of paper" so the whole picture is made of paper rather than a photograph of a paper object.
 
 - **Painterly & traditional media** — **Oil Painting**, **Soft Oil**, **Graphic Oil**, **Watercolor**, **Claymation**, **Cubist**, **Ink Wash**, **Impressionist**, **Pointillism**, **Tribal**, **Zentangle**.
 - **Illustration & comics** — **Cartoon**, **Anime**, **Comic Book**, **Fantasy Art**, **Dark Fantasy**, **Pop Art**, **Line Art**, **Silhouette**.
 - **Graphic & digital / craft** — **Icon**, **Pixel Art**, **3D Render**, **Cyberpunk**, **Futuristic**, **Steampunk**, **Origami**, **Kirigami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Stacked Papercut**.
 - **Photographic** — **Photorealistic**, **Black & White**, **Vintage Photo**, **Film Noir**.
-- **None** — no style suffix at all, letting the model interpret your prompt on its own.
-
-Many of the papercraft / geometric / classic-art presets use [StyleSelectorXL](https://github.com/ahgsql/StyleSelectorXL) prompt templates (with light fences where DreamShaper needed them). Others were built or retuned here for Lightning. Full attribution is in [Credits](#credits).
+- **None** — no style at all, letting the model interpret your prompt on its own.
 
 ---
 
 ## Models
 
-Runs Stable Diffusion XL locally via [OnnxStack](https://github.com/saluteai/OnnxStack) and ONNX Runtime with DirectML, using **DreamShaper XL Lightning** — distilled for low-step inference — downloaded on first use into `%LocalAppData%\TXT2IMG\Models\`.
+Two open models run locally through [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (Vulkan), picked from the **Model** dropdown. Each downloads the first time you use it into `%LocalAppData%\TXT2IMG\Engines\`; any or all can be installed.
 
-**SDXL Base was removed** from the app to keep the download and on-disk footprint smaller. DreamShaper is also the better default for this UI: faster, generally cleaner anatomy, and stronger styled results than the stock SDXL checkpoint was giving us.
+- **FLUX.2 Klein** (4B) — fast (4 steps), sharp, a strong all-rounder.
+- **Z-Image Turbo** — natural people and realistic photos (9 steps).
+
+Both are Apache-2.0 and share one text encoder, so a second model only adds its own file. Measured on an RTX 5090 with the video memory capped to a 16 GB card: Klein draws 1024² in about 5 seconds and 2048² in 12 seconds using 5 to 8 GB; Z-Image takes about twice as long and 7 to 10 GB. Nothing spills into system RAM.
 
 ---
 
 ## Design notes
 
-- **Single centered Preview** — the old side-by-side reference/img2img edit panel (load a photo, restyle or age a face, etc.) was removed because it never worked reliably with DreamShaper Lightning. Generation is text + style; the **"New Variation"** button is a separate, targeted img2img path on a finished result.
-- **896** is the long-edge cap for the older tiers (1024 once tripped TDR on DirectML). **Native** uses ~1 MP trained sizes with low-memory mode on smaller GPUs. **Upscale** is export-only AI sharpening, not extra denoise. Defaults stay safe on ~16 GB VRAM cards.
+- **Native size tops out at 2048 (2K).** Both models draw clean pictures up to about 4 megapixels and break past it (smeared textures, duplicated subjects), even on cards with plenty of memory. 4K therefore comes from **Upscale**, not from drawing that large.
+- **One engine process per image.** The image model loads, draws, and exits, so the GPU is free for the upscaler and nothing stays in memory between clicks.
+- **The look is part of the pixels for some styles.** Black & White, Film Noir and Zentangle are converted to true grayscale, Pixel Art gets a real pixel grid, Comic Book gets Ben-Day halftone dots, and Line Art is reduced to outlines, because prompts alone do not enforce those looks.
+- **Single centered Preview** — generation is text + style; **"New Variation"** is a separate, targeted image-to-image pass on a finished result.
 
 ---
+
+## What's new (unreleased)
+
+- **New engines.** SDXL / DreamShaper and OnnxStack are removed. The app now runs **FLUX.2 Klein** and **Z-Image Turbo** through stable-diffusion.cpp, chosen from a **Model** dropdown, each downloaded on first use.
+- **2K native.** Resolution is now 1024 / 1536 / 2048; 4K is an upscale.
+- **Style set re-tested per model.** Styles that could not be made consistent were cut (Low Poly, Concept Art, Colorful Vector, Minimalist, Minecraft); the rest were reworded and checked on both models.
+- **Finishing steps** for Black & White, Film Noir, Zentangle (grayscale), Pixel Art (real pixel grid), Comic Book (halftone dots) and Line Art (outlines only).
+- **Upscaler** rebuilt around Real-ESRGAN with texture add-back instead of a plain resize.
 
 ## What's new in v1.1.2
 
@@ -112,7 +121,8 @@ Runs Stable Diffusion XL locally via [OnnxStack](https://github.com/saluteai/Onn
 
 ## Requirements
 
-- Windows 10/11 x64 with a DirectX 12 compatible GPU (DirectML)
+- Windows 10/11 x64 and a GPU with Vulkan support (NVIDIA, AMD or Intel). 16 GB of video memory is the design target; cards with less than 10 GB automatically get the smaller 4-bit model files.
+- About 8 to 12 GB of free disk per model (the first-run download is one-time and resumes if interrupted).
 - [Windows App SDK Runtime](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads) 1.7+ (one-time install, see Download above)
 
 ---
@@ -137,14 +147,14 @@ It targets `net8.0-windows10.0.19041.0` with WinUI 3.
 
 - [Program.cs](Program.cs) / [App.xaml](App.xaml) / [App.xaml.cs](App.xaml.cs) — application entry point and Windows App SDK bootstrap
 - [MainWindow.xaml](MainWindow.xaml) / [MainWindow.xaml.cs](MainWindow.xaml.cs) — main UI and generation flow
-- [StylePromptBuilder.cs](StylePromptBuilder.cs) — style presets, positive/negative prompts, and per-style tuning
-- [LocalImageGenerator.cs](LocalImageGenerator.cs) — OnnxStack pipeline wrapper (txt2img + img2img variation)
-- [ModelDownloader.cs](ModelDownloader.cs) — model catalog and on-demand download
-- [GenerationProfile.cs](GenerationProfile.cs) / [HardwareBudget.cs](HardwareBudget.cs) / [GpuCapabilitiesProbe.cs](GpuCapabilitiesProbe.cs) — resolution tiers and VRAM-safe caps (keeps defaults safe on ~16 GB cards)
-- [ImageUpscale.cs](ImageUpscale.cs) — Real-ESRGAN x4plus tiled upscale (replaces the old plain resize)
-- [PngSanity.cs](PngSanity.cs) — blank-image detection and PNG size helpers
-- [ExecutionProviders.cs](ExecutionProviders.cs) — DirectML/CPU execution provider setup
-- [PngGrayscale.cs](PngGrayscale.cs) / [PngTextChunk.cs](PngTextChunk.cs) — B&W pixel enforcement and PNG metadata helpers
+- [Engines.cs](Engines.cs) — the model catalog (Klein, Z-Image), file URLs and sizes
+- [EngineStore.cs](EngineStore.cs) — first-use download (resumable, size-checked) of the runtime, text encoder and model
+- [SdCppGenerator.cs](SdCppGenerator.cs) — runs stable-diffusion.cpp, one process per image (txt2img and img2img variation)
+- [EngineStyles.cs](EngineStyles.cs) — per-style wording for each model
+- [GpuCapabilitiesProbe.cs](GpuCapabilitiesProbe.cs) — dedicated VRAM, to choose the 8-bit or 4-bit model files
+- [ImageUpscale.cs](ImageUpscale.cs) — Real-ESRGAN x4plus tiled upscale with texture add-back
+- [PngGrayscale.cs](PngGrayscale.cs) / [PixelArtFilter.cs](PixelArtFilter.cs) / [ComicHalftoneFilter.cs](ComicHalftoneFilter.cs) / [LineArtFilter.cs](LineArtFilter.cs) (with their `Png*.cs` wrappers) — the per-style finishing steps applied to the pixels
+- [PngSanity.cs](PngSanity.cs) / [PngTextChunk.cs](PngTextChunk.cs) — blank-image detection, PNG size helpers and metadata
 - [CrashLog.cs](CrashLog.cs) — fatal-error logging
 - [build.bat](build.bat) — Release publish to `publish\TXT2IMG.exe`
 
@@ -158,10 +168,10 @@ It targets `net8.0-windows10.0.19041.0` with WinUI 3.
 
 ## Credits
 
-The checkpoint and runtime are covered under [Models](#models). Most styles were built and tuned here. A few newer presets (and some later retunes) used published prompt guides as a starting point, then were adapted for DreamShaper XL Lightning (retuned positives/negatives, adjusted guidance and steps, no LoRAs). Thanks to:
+Both models and the runtime are open source and credited under [Models](#models). Style wording was developed and tested here, one prompt at a time, against both models.
 
-- [InsiderLLM — AI Art Styles & Workflows](https://insiderllm.com/guides/ai-art-styles-workflows-guide/) — prompt language from the same guide also informed later retunes of styles that were already in the app (**Anime**, **Oil Painting**, **Pixel Art**, **Watercolor**, **Comic Book**, **Fantasy Art**).
-- [Stable Diffusion Art — SDXL prompts](https://stable-diffusion-art.com/sdxl-prompts/) — the basis for **Cyberpunk**.
-- [StyleSelectorXL](https://github.com/ahgsql/StyleSelectorXL) / [twri/sdxl_prompt_styler](https://github.com/twri/sdxl_prompt_styler) — `{prompt}` templates for many papercraft, geometric, and classic-art presets (**Pop Art**, **Pointillism**, **Impressionist**, **Film Noir**, **Steampunk**, **Tribal**, **Zentangle**, papercuts, and related). Adapted and fenced for DreamShaper XL Lightning where needed.
-
-Everything else in the lineup — including **Cartoon**, **Icon**, **Claymation**, **3D Render**, **Dark Fantasy**, **Futuristic**, **Graphic Oil**, **Soft Oil**, **Black & White**, **Vintage Photo**, and **Ink Wash** — is original tuning for this app. All recipes were reworked to hit their intended look on this model without LoRAs, and every style was tuned against its neighbors so the lineup stays distinct.
+- [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Black Forest Labs, Apache-2.0) and the [GGUF conversion](https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF).
+- [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (Tongyi-MAI, Apache-2.0) and the [GGUF conversion](https://huggingface.co/leejet/Z-Image-Turbo-GGUF).
+- [Qwen3-4B](https://huggingface.co/unsloth/Qwen3-4B-GGUF) text encoder (Apache-2.0).
+- [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) runs both models.
+- [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) x4plus (BSD-3-Clause) for the upscale.

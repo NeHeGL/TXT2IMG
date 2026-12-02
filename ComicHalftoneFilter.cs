@@ -1,7 +1,7 @@
 namespace TXT2IMG;
 
 /// <summary>
-/// Real comics are printed with Ben-Day halftone dots; SDXL cannot draw a fine regular dot pattern, so the look is added
+/// Real comics are printed with Ben-Day halftone dots; image models cannot draw a fine regular dot pattern reliably, so the look is added
 /// to the pixels after generation (like the grayscale step for Black &amp; White and the pixel grid for Pixel Art).
 /// Dots sit on a 45-degree screen and grow with the local darkness, so shadows and dark areas get printed-dot shading.
 /// </summary>

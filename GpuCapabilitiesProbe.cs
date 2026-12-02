@@ -2,29 +2,15 @@ using Vortice.DXGI;
 
 namespace TXT2IMG;
 
-public sealed record GpuCapabilities(
-    ulong DedicatedVideoMemoryBytes,
-    string AdapterDescription,
-    bool SupportsHighVramQuality,
-    bool SupportsExtendedLightningSteps)
+public sealed record GpuCapabilities(ulong DedicatedVideoMemoryBytes, string AdapterDescription)
 {
     public double DedicatedVideoMemoryGigabytes =>
         DedicatedVideoMemoryBytes / (1024.0 * 1024.0 * 1024.0);
-
-    public string Summary =>
-        DedicatedVideoMemoryBytes == 0
-            ? "GPU memory unknown"
-            : $"{AdapterDescription} ({DedicatedVideoMemoryGigabytes:0.#} GiB dedicated)";
-
-    public string LightningStepCapSummary => SupportsExtendedLightningSteps
-        ? "Lightning steps: up to 44 at 896"
-        : SupportsHighVramQuality
-            ? "Lightning steps: capped at 32 (896 uses stronger base recipe)"
-            : "Lightning steps: capped at 32";
 }
 
 /// <summary>
-/// DXGI dedicated VRAM on the adapter Windows prefers for high-performance GPU work (aligns with DirectML device 0).
+/// DXGI dedicated VRAM on the adapter Windows prefers for high-performance GPU work. Used to pick the 8-bit or
+/// 4-bit model files (see <see cref="Engines.SmallModelBelowGigabytes"/>).
 /// </summary>
 public static class GpuCapabilitiesProbe
 {
@@ -35,18 +21,11 @@ public static class GpuCapabilitiesProbe
             using var factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
             var (vram, name) = TryGetHighPerformanceAdapter(factory)
                 ?? TryGetLargestDedicatedAdapter(factory);
-
-            var minHighBytes = HardwareBudget.MinDedicatedVramBytesForHighMode;
-            var extendedBytes = HardwareBudget.MinDedicatedVramBytesForExtendedSteps;
-            return new GpuCapabilities(
-                vram,
-                name,
-                vram >= minHighBytes,
-                vram >= extendedBytes);
+            return new GpuCapabilities(vram, name);
         }
         catch
         {
-            return new GpuCapabilities(0, "Unknown", false, false);
+            return new GpuCapabilities(0, "Unknown");
         }
     }
 

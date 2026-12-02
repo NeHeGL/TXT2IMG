@@ -9,20 +9,17 @@ namespace TXT2IMG;
 
 /// <summary>
 /// AI upscale after diffusion: Real-ESRGAN x4plus (BSD-3-Clause, official weights exported to ONNX) run in
-/// overlapping tiles on DirectML, then Fant-resized to the chosen long edge. Replaces the old plain resize.
+/// overlapping tiles on DirectML, then Fant-resized to the chosen long edge.
 /// </summary>
 public static class ImageUpscale
 {
-    public const int Target1080LongEdge = 1920;
-    public const int Target2KLongEdge = 2560;
-    public const int Target4KLongEdge = 3840;
 
     private const string ModelUrl = "https://huggingface.co/SceneWorks/real-esrgan-onnx/resolve/main/real_esrgan_x4.onnx";
     private const string ModelSha256 = "5c586662929cbc686c1a5c38d9c060dbdb4ea5863a1f7672b8c0761e6b89c033";
     private const long ModelBytes = 67_051_616;
     private const int Scale = 4;
 
-    // Small tiles keep the upscaler's extra VRAM low (SDXL stays loaded on the same GPU); 16 px of
+    // Small tiles keep the upscaler's extra VRAM low (the image engine is a separate process that has exited by then); 16 px of
     // overlap on each side is discarded so tile seams do not show.
     private const int Tile = 128;
     private const int Pad = 16;
@@ -34,7 +31,7 @@ public static class ImageUpscale
         "TXT2IMG", "Models", "real-esrgan", "real_esrgan_x4.onnx");
 
     /// <summary>Upscales to <paramref name="targetLongEdge"/> px on the long edge. Returns the input if it is already that large.</summary>
-    public static async Task<byte[]> UpscaleAsync(byte[] pngBytes, int targetLongEdge, IProgress<string>? status = null, bool pixelArt = false)
+    public static async Task<byte[]> UpscaleAsync(byte[] pngBytes, int targetLongEdge, IProgress<string>? status = null, bool pixelArt = false, IProgress<double>? progress = null)
     {
         await Gate.WaitAsync();
         try
@@ -51,18 +48,17 @@ public static class ImageUpscale
                 return await ResizeNearestAsync(decoder, w, h, targetLongEdge);
 
             await EnsureModelAsync(status);
-            status?.Report("Upscaling...");
 
             var pixelData = await decoder.GetPixelDataAsync(
                 BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, new BitmapTransform(),
                 ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
             var src = pixelData.DetachPixelData();
 
-            var big = await Task.Run(() => RunTiles(src, w, h));
+            var big = await Task.Run(() => RunTiles(src, w, h, progress));
 
             // 4x result -> PNG -> Fant resize to the requested long edge.
             using var bigStream = new InMemoryRandomAccessStream();
-            var enc = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, bigStream);
+            var enc = await BitmapEncoder.CreateAsync(BitmapEncoder.BmpEncoderId, bigStream);
             enc.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, (uint)(w * Scale), (uint)(h * Scale),
                 decoder.DpiX, decoder.DpiY, big);
             await enc.FlushAsync();
@@ -137,7 +133,7 @@ public static class ImageUpscale
         return result;
     }
 
-    private static byte[] RunTiles(byte[] bgra, int w, int h)
+    private static byte[] RunTiles(byte[] bgra, int w, int h, IProgress<double>? progress)
     {
         var options = new SessionOptions();
         try { options.AppendExecutionProvider_DML(0); } catch { /* falls back to CPU below */ }
@@ -146,6 +142,7 @@ public static class ImageUpscale
 
         int outW = w * Scale, outH = h * Scale;
         var outPx = new byte[outW * outH * 4];
+        int tilesX = (w + Tile - 1) / Tile, tilesY = (h + Tile - 1) / Tile, done = 0;
 
         for (int ty = 0; ty < h; ty += Tile)
         for (int tx = 0; tx < w; tx += Tile)
@@ -155,30 +152,40 @@ public static class ImageUpscale
             int tw = x1 - x0, th = y1 - y0;
 
             var t = new DenseTensor<float>(new[] { 1, 3, th, tw });
+            var tin = t.Buffer.Span;
+            int plane = th * tw;
             for (int y = 0; y < th; y++)
             for (int x = 0; x < tw; x++)
             {
                 int i = ((y0 + y) * w + (x0 + x)) * 4; // BGRA
-                t[0, 0, y, x] = bgra[i + 2] / 255f;
-                t[0, 1, y, x] = bgra[i + 1] / 255f;
-                t[0, 2, y, x] = bgra[i] / 255f;
+                int d = y * tw + x;
+                tin[d] = bgra[i + 2] / 255f;
+                tin[plane + d] = bgra[i + 1] / 255f;
+                tin[2 * plane + d] = bgra[i] / 255f;
             }
 
             using var res = session.Run(new[] { NamedOnnxValue.CreateFromTensor("input", t) });
-            var o = res.First().AsTensor<float>();
+            var o = (DenseTensor<float>)res.First().AsTensor<float>();
+            var tout = o.Buffer.Span;
+            int ow = tw * Scale, oplane = th * Scale * ow;
 
             int cx0 = tx - x0, cy0 = ty - y0;
             int cw = Math.Min(Tile, w - tx), ch = Math.Min(Tile, h - ty);
             for (int y = 0; y < ch * Scale; y++)
-            for (int x = 0; x < cw * Scale; x++)
             {
-                int oy = cy0 * Scale + y, ox = cx0 * Scale + x;
-                int d = ((ty * Scale + y) * outW + (tx * Scale + x)) * 4;
-                outPx[d] = ToByte(o[0, 2, oy, ox]);
-                outPx[d + 1] = ToByte(o[0, 1, oy, ox]);
-                outPx[d + 2] = ToByte(o[0, 0, oy, ox]);
-                outPx[d + 3] = 255;
+                int srcRow = (cy0 * Scale + y) * ow + cx0 * Scale;
+                int dstRow = ((ty * Scale + y) * outW + tx * Scale) * 4;
+                for (int x = 0; x < cw * Scale; x++)
+                {
+                    int s = srcRow + x, d = dstRow + x * 4;
+                    outPx[d] = ToByte(tout[2 * oplane + s]);
+                    outPx[d + 1] = ToByte(tout[oplane + s]);
+                    outPx[d + 2] = ToByte(tout[s]);
+                    outPx[d + 3] = 255;
+                }
             }
+
+            progress?.Report(++done / (double)(tilesX * tilesY));
         }
 
         return outPx;
@@ -200,12 +207,16 @@ public static class ImageUpscale
             BoxBlur(a, b, w, h, r, horizontal: true);
             BoxBlur(b, a, w, h, r, horizontal: false);
         }
-        for (int i = 0; i < ai.Length; i += 4)
-        for (int c = 0; c < 3; c++)
+        Parallel.For(0, h, y =>
         {
-            float v = ai[i + c] + TextureGain * (plain[i + c] - a[i + c]);
-            ai[i + c] = (byte)Math.Clamp(v + 0.5f, 0f, 255f);
-        }
+            int row = y * w * 4;
+            for (int i = row; i < row + w * 4; i += 4)
+            for (int c = 0; c < 3; c++)
+            {
+                float v = ai[i + c] + TextureGain * (plain[i + c] - a[i + c]);
+                ai[i + c] = (byte)Math.Clamp(v + 0.5f, 0f, 255f);
+            }
+        });
     }
 
     private static void BoxBlur(byte[] src, byte[] dst, int w, int h, int r, bool horizontal)
@@ -213,7 +224,8 @@ public static class ImageUpscale
         int len = horizontal ? w : h, lines = horizontal ? h : w;
         int step = horizontal ? 4 : w * 4, lineStep = horizontal ? w * 4 : 4;
         int window = 2 * r + 1;
-        for (int line = 0; line < lines; line++)
+        Parallel.For(0, lines, line =>
+        {
         for (int c = 0; c < 3; c++)
         {
             int baseIdx = line * lineStep + c;
@@ -227,6 +239,7 @@ public static class ImageUpscale
                 sum += src[baseIdx + add * step] - src[baseIdx + sub * step];
             }
         }
+        });
     }
 
     private static async Task EnsureModelAsync(IProgress<string>? status)

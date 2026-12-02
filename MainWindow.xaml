@@ -72,25 +72,29 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="40" />
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Column="1" Grid.Row="0" Margin="10,0,0,6" Text="Graphics style"
+                    <TextBlock Grid.Column="1" Grid.Row="0" Margin="10,0,0,6" Text="Model"
                                Foreground="{StaticResource SubtleTextBrush}" FontSize="11"
                                HorizontalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Grid.Row="0" Margin="10,0,0,6" Text="Aspect ratio"
+                    <TextBlock Grid.Column="2" Grid.Row="0" Margin="10,0,0,6" Text="Graphics style"
                                Foreground="{StaticResource SubtleTextBrush}" FontSize="11"
                                HorizontalAlignment="Center" />
-                    <TextBlock Grid.Column="3" Grid.Row="0" Margin="10,0,0,6" Text="Resolution"
+                    <TextBlock Grid.Column="3" Grid.Row="0" Margin="10,0,0,6" Text="Aspect ratio"
+                               Foreground="{StaticResource SubtleTextBrush}" FontSize="11"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Grid.Row="0" Margin="10,0,0,6" Text="Resolution"
                                Foreground="{StaticResource SubtleTextBrush}" FontSize="11"
                                HorizontalAlignment="Center" />
                     <StackPanel Grid.Column="0" Grid.Row="1" VerticalAlignment="Center" Spacing="4">
-                        <TextBlock Text="Prompts and images stay on this PC — generation is local."
+                        <TextBlock Text="Everything runs on this PC."
                                    Foreground="{StaticResource SubtleTextBrush}" FontSize="12" />
                         <TextBlock x:Name="NewVariationHintText" Visibility="Collapsed"
-                                   Text='"New Variation" — Creates a new take on the selected image.'
+                                   Text='"New Variation" makes a new take on the selected image.'
                                    Foreground="{StaticResource SubtleTextBrush}" FontSize="12"
                                    TextWrapping="WrapWholeWords" />
                         <TextBlock x:Name="FirstRunDownloadText" Visibility="Collapsed"
@@ -98,15 +102,20 @@
                                    Foreground="{StaticResource SubtleTextBrush}" FontSize="12"
                                    TextWrapping="WrapWholeWords" />
                     </StackPanel>
-                    <ComboBox x:Name="StyleComboBox" Grid.Column="1" Grid.Row="1" Margin="10,0,0,0"
-                              Width="170" Height="40" MaxDropDownHeight="420"
+                    <ComboBox x:Name="ModelComboBox" Grid.Column="1" Grid.Row="1" Margin="10,0,0,0"
+                              Width="150" Height="40" VerticalAlignment="Center"
+                              ToolTipService.ToolTip="Image model. Each one downloads the first time you use it; all of them run on this PC."
+                              SelectionChanged="ModelComboBox_SelectionChanged"
+                              ItemContainerStyle="{StaticResource PointerOnlyComboBoxItemStyle}" />
+                    <ComboBox x:Name="StyleComboBox" Grid.Column="2" Grid.Row="1" Margin="10,0,0,0"
+                              Width="150" Height="40" MaxDropDownHeight="420"
                               VerticalAlignment="Center"
                               ToolTipService.ToolTip="Art style preset applied to your prompt"
                               SelectionChanged="StyleComboBox_SelectionChanged" DropDownOpened="ScrollableComboBox_DropDownOpened"
                               BorderBrush="{StaticResource StyleAccentBrush}" BorderThickness="2"
                               ItemContainerStyle="{StaticResource PointerOnlyComboBoxItemStyle}" />
-                    <ComboBox x:Name="AspectComboBox" Grid.Column="2" Grid.Row="1" Margin="10,0,0,0"
-                              Width="170" Height="40" SelectedIndex="1" VerticalAlignment="Center"
+                    <ComboBox x:Name="AspectComboBox" Grid.Column="3" Grid.Row="1" Margin="10,0,0,0"
+                              Width="150" Height="40" SelectedIndex="1" VerticalAlignment="Center"
                               ToolTipService.ToolTip="Shape of the generated image"
                               SelectionChanged="AspectComboBox_SelectionChanged">
                         <ComboBoxItem Content="Square" />
@@ -115,9 +124,9 @@
                         <ComboBoxItem Content="Landscape (4:3)" />
                         <ComboBoxItem Content="Portrait (3:4)" />
                     </ComboBox>
-                    <ComboBox x:Name="ResolutionComboBox" Grid.Column="3" Grid.Row="1" Margin="10,0,0,0"
+                    <ComboBox x:Name="ResolutionComboBox" Grid.Column="4" Grid.Row="1" Margin="10,0,0,0"
                               Width="130" Height="40" VerticalAlignment="Center"
-                              ToolTipService.ToolTip="768 or 896 px long edge, or Native (~1 megapixel, the sizes SDXL was trained on — sharper and more natural framing)." />
+                              ToolTipService.ToolTip="Size the model draws, as the long edge in pixels. Up to 2048 (2K) stays clean; use Upscale for 4K." />
                 </Grid>
                 <StackPanel Grid.Row="1" Grid.Column="1" Margin="10,0,0,0" Orientation="Vertical" Spacing="2"
                             VerticalAlignment="Center" Width="140">
@@ -125,11 +134,12 @@
                     <Border Height="24" Opacity="0" IsHitTestVisible="False" />
                     <ComboBox x:Name="UpscaleComboBox" Width="120" Height="40" HorizontalAlignment="Center" SelectedIndex="0"
                               ItemContainerStyle="{StaticResource PointerOnlyComboBoxItemStyle}"
-                              ToolTipService.ToolTip="AI upscale (Real-ESRGAN) after each image: adds sharpness and detail up to the chosen long edge. Downloads a 64 MB model the first time.">
+                              ToolTipService.ToolTip="AI upscale (Real-ESRGAN) after each image: sharper edges and texture up to the chosen long edge. Best from a 2048 render; 8K is the top size. Downloads a 64 MB model the first time.">
                         <ComboBoxItem Content="Upscale: Off" Tag="0" />
                         <ComboBoxItem Content="1080p" Tag="1920" />
                         <ComboBoxItem Content="2K" Tag="2560" />
                         <ComboBoxItem Content="4K" Tag="3840" />
+                        <ComboBoxItem Content="8K" Tag="7680" />
                     </ComboBox>
                 </StackPanel>
             </Grid>

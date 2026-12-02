@@ -1,0 +1,135 @@
+using System.IO.Compression;
+using System.Net.Http;
+
+namespace TXT2IMG;
+
+/// <summary>
+/// Downloads and locates everything an engine needs: the sd.cpp runtime, the shared text encoder, and the
+/// engine's own model and VAE. Files are fetched on first use of an engine (resumable, size-checked) into
+/// %LOCALAPPDATA%\TXT2IMG\Engines.
+/// </summary>
+public static class EngineStore
+{
+    public static string Root => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TXT2IMG", "Engines");
+
+    public static string RuntimeFolder => Path.Combine(Root, "runtime");
+    public static string RuntimeExe => Path.Combine(RuntimeFolder, "sd-cli.exe");
+
+    /// <summary>True on cards with little VRAM: they get the 4-bit model files.</summary>
+    public static bool UseSmallModel { get; set; }
+
+    public static EngineFile ModelFor(EngineDefinition engine) => UseSmallModel ? engine.SmallModel : engine.Model;
+
+    public static string PathOf(EngineFile file) => Path.Combine(Root, file.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+
+    private static bool Has(EngineFile file) =>
+        File.Exists(PathOf(file)) && new FileInfo(PathOf(file)).Length == file.Bytes;
+
+    private static IEnumerable<EngineFile> Needed(EngineDefinition engine) =>
+        [Engines.Runtime, Engines.TextEncoder, ModelFor(engine), engine.Vae];
+
+    public static bool IsReady(EngineDefinition engine) =>
+        File.Exists(RuntimeExe) && Needed(engine).Where(f => f != Engines.Runtime).All(Has);
+
+    /// <summary>Total bytes still to download for this engine (0 when ready).</summary>
+    public static long BytesMissing(EngineDefinition engine) =>
+        Needed(engine).Where(f => f == Engines.Runtime ? !File.Exists(RuntimeExe) : !Has(f)).Sum(f => f.Bytes);
+
+    public static async Task EnsureAsync(
+        EngineDefinition engine,
+        IProgress<(long Downloaded, long Total)>? progress,
+        CancellationToken cancellationToken = default)
+    {
+        var todo = Needed(engine)
+            .Where(f => f == Engines.Runtime ? !File.Exists(RuntimeExe) : !Has(f))
+            .ToList();
+        if (todo.Count == 0)
+            return;
+
+        var total = todo.Sum(f => f.Bytes);
+        long done = 0;
+        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
+
+        foreach (var file in todo)
+        {
+            var baseDone = done;
+            var perFile = progress is null
+                ? null
+                : new Progress<long>(n => progress.Report((baseDone + n, total)));
+            await DownloadAsync(http, file, perFile, cancellationToken);
+            done += file.Bytes;
+            progress?.Report((done, total));
+
+            if (file == Engines.Runtime)
+                ExtractRuntime();
+        }
+    }
+
+    private static void ExtractRuntime()
+    {
+        var zipPath = PathOf(Engines.Runtime);
+        // The archive is flat (sd-cli.exe and its DLLs); extract next to the zip, then drop the zip.
+        ZipFile.ExtractToDirectory(zipPath, RuntimeFolder, overwriteFiles: true);
+        File.Delete(zipPath);
+        if (!File.Exists(RuntimeExe))
+            throw new InvalidDataException("The image engine download did not contain sd-cli.exe.");
+    }
+
+    private static async Task DownloadAsync(HttpClient http, EngineFile file, IProgress<long>? progress, CancellationToken ct)
+    {
+        var path = PathOf(file);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = path + ".part";
+        var have = File.Exists(temp) ? new FileInfo(temp).Length : 0L;
+
+        if (have > file.Bytes)
+        {
+            File.Delete(temp);
+            have = 0;
+        }
+
+        if (have < file.Bytes)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, file.Url);
+            if (have > 0)
+                request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(have, null);
+
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            var mode = FileMode.Append;
+            if (have > 0 && response.StatusCode != System.Net.HttpStatusCode.PartialContent)
+            {
+                // Server ignored the range request: start this file over.
+                response.EnsureSuccessStatusCode();
+                have = 0;
+                mode = FileMode.Create;
+            }
+            else
+            {
+                response.EnsureSuccessStatusCode();
+                if (have == 0) mode = FileMode.Create;
+            }
+
+            await using var body = await response.Content.ReadAsStreamAsync(ct);
+            await using var output = new FileStream(temp, mode, FileAccess.Write, FileShare.None);
+            var buffer = new byte[1 << 20];
+            long written = have;
+            int read;
+            progress?.Report(written);
+            while ((read = await body.ReadAsync(buffer, ct)) > 0)
+            {
+                await output.WriteAsync(buffer.AsMemory(0, read), ct);
+                written += read;
+                progress?.Report(written);
+            }
+        }
+
+        if (new FileInfo(temp).Length != file.Bytes)
+        {
+            File.Delete(temp);
+            throw new InvalidDataException($"{Path.GetFileName(path)} downloaded with the wrong size; please try again.");
+        }
+
+        File.Move(temp, path, overwrite: true);
+    }
+}

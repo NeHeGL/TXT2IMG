@@ -22,10 +22,11 @@ namespace TXT2IMG;
 
 public sealed partial class MainWindow : Window
 {
-    private readonly IImageGenerator _imageGenerator = new LocalImageGenerator();
+    private readonly IImageGenerator _imageGenerator = new SdCppGenerator();
     private bool _modelDownloadActive;
-    private const string FirstRunDownloadMessage =
-        "First run downloads the model (this can take some time).";
+
+    // img2img strength for "New Variation": keeps the pose and scene, changes the details.
+    private const float VaryStrength = 0.62f;
 
     // Populated up front (rather than in the constructor body) because the XAML uses
     // x:Bind Results[0..4] directly; those bindings are evaluated during InitializeComponent,
@@ -76,8 +77,6 @@ public sealed partial class MainWindow : Window
         "Zentangle",
     ];
 
-    private readonly GpuCapabilities _gpuCapabilities;
-
     public MainWindow()
     {
         this.InitializeComponent();
@@ -85,13 +84,11 @@ public sealed partial class MainWindow : Window
         StyleComboBox.ItemsSource = StyleNames;
         StyleComboBox.SelectedItem = "None";
 
-        _gpuCapabilities = GpuCapabilitiesProbe.Detect();
+        var gpu = GpuCapabilitiesProbe.Detect();
+        EngineStore.UseSmallModel = gpu.DedicatedVideoMemoryBytes > 0
+            && gpu.DedicatedVideoMemoryGigabytes < Engines.SmallModelBelowGigabytes;
+        InitializeEngineOptions();
         InitializeResolutionOptions();
-        ToolTipService.SetToolTip(ResolutionComboBox, _gpuCapabilities.SupportsExtendedLightningSteps
-            ? "768 or 896 (long edge), or Native (~1 MP, the sizes SDXL was trained on). Up to 44 Lightning steps at 896."
-            : _gpuCapabilities.SupportsHighVramQuality
-                ? "768 or 896 (long edge), or Native (~1 MP, the sizes SDXL was trained on). This GPU uses a stronger denoise recipe at 896."
-                : "768 or 896 (long edge), or Native (~1 MP, the sizes SDXL was trained on; low-memory mode is used automatically on this card).");
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1160, 1090));
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
 
@@ -117,7 +114,7 @@ public sealed partial class MainWindow : Window
         if (_modelDownloadActive)
             return;
 
-        var present = ModelDownloader.IsModelPresent(ModelCatalog.DreamShaperXLLightning);
+        var present = EngineStore.IsReady(SelectedEngine);
         if (present)
         {
             FirstRunDownloadText.Visibility = Visibility.Collapsed;
@@ -127,19 +124,20 @@ public sealed partial class MainWindow : Window
 
         // Bold yellow — notice that the first Generate will download the model.
         SetFirstRunWarningStyle();
-        FirstRunDownloadText.Text = FirstRunDownloadMessage;
+        FirstRunDownloadText.Text =
+            $"{SelectedEngine.DisplayName} downloads on first use (~{EngineStore.BytesMissing(SelectedEngine) / 1_000_000_000.0:0.0} GB).";
         FirstRunDownloadText.Visibility = Visibility.Visible;
         NewVariationHintText.Visibility = Visibility.Collapsed;
     }
 
     // Second line: bold yellow first-run notice → light-green download status → muted "New Variation" hint.
     // Progress lives on the Generate button fill only — this line is status text.
-    private static string ActiveDownloadMessage =>
-        $"Currently downloading the {ModelCatalog.DreamShaperXLLightning.DisplayName} model.";
+    private string ActiveDownloadMessage =>
+        $"Currently downloading {SelectedEngine.DisplayName}.";
 
     private void BeginHeaderModelDownloadIfNeeded()
     {
-        if (ModelDownloader.IsModelPresent(ModelCatalog.DreamShaperXLLightning))
+        if (EngineStore.IsReady(SelectedEngine))
             return;
 
         _modelDownloadActive = true;
@@ -167,12 +165,12 @@ public sealed partial class MainWindow : Window
         FirstRunDownloadText.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 120, 220, 140));
     }
 
-    private Progress<double> CreateProgressFillCallback() =>
+    private IProgress<double> CreateProgressFillCallback() =>
         new Progress<double>(SetGenerateButtonFill);
 
     // Button status goes Downloading → Loading → Generating. As soon as download is done,
     // flip the second line to the muted "New Variation" hint (don't wait for the batch to finish).
-    private Progress<string> CreateStatusCallback() =>
+    private IProgress<string> CreateStatusCallback() =>
         new Progress<string>(status =>
         {
             GenerateButton.Content = status;
@@ -401,25 +399,51 @@ public sealed partial class MainWindow : Window
 
     private void VaryButton_Click(object sender, RoutedEventArgs e) => _ = VaryAsync();
 
-    private GenerationProfile.QualityTier SelectedQualityTier
-    {
-        get
-        {
-            if (ResolutionComboBox.SelectedItem is ComboBoxItem item)
-                return GenerationProfile.ParseTier(item.Tag, item.Content?.ToString());
-            return GenerationProfile.QualityTier.Fast;
-        }
-    }
+    private EngineDefinition SelectedEngine =>
+        ModelComboBox?.SelectedItem is ComboBoxItem { Tag: string id } ? Engines.ById(id) : Engines.Klein;
+
+    // Long edge, in pixels, of the picture the model draws. Both models stay clean up to 2048 (about 4 MP);
+    // 4K comes from the Upscale picker, not from drawing that large (it smears and duplicates).
+    private int SelectedLongEdge =>
+        ResolutionComboBox.SelectedItem is ComboBoxItem { Tag: int edge } ? edge : 1024;
 
     private int UpscaleTargetLongEdge =>
         UpscaleComboBox.SelectedItem is ComboBoxItem { Tag: string tag } && int.TryParse(tag, out var edge) ? edge : 0;
 
+    private void InitializeEngineOptions()
+    {
+        ModelComboBox.Items.Clear();
+        foreach (var engine in Engines.All)
+        {
+            ModelComboBox.Items.Add(new ComboBoxItem
+            {
+                Content = engine.DisplayName,
+                Tag = engine.Id,
+            });
+            ToolTipService.SetToolTip((ComboBoxItem)ModelComboBox.Items[^1], engine.Blurb);
+        }
+
+        ModelComboBox.SelectedIndex = 0;
+    }
+
+    private void ModelComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (NewVariationHintText is null)
+            return;
+        RefreshHeaderSecondLine();
+    }
+
     private void InitializeResolutionOptions()
     {
         ResolutionComboBox.Items.Clear();
-        ResolutionComboBox.Items.Add(new ComboBoxItem { Content = "768", Tag = GenerationProfile.QualityTier.Fast });
-        ResolutionComboBox.Items.Add(new ComboBoxItem { Content = "896", Tag = GenerationProfile.QualityTier.Quality });
-        ResolutionComboBox.Items.Add(new ComboBoxItem { Content = "Native", Tag = GenerationProfile.QualityTier.Native });
+        foreach (var edge in new[] { 1024, 1536, Engines.MaxNativeLongEdge })
+        {
+            ResolutionComboBox.Items.Add(new ComboBoxItem
+            {
+                Content = edge == Engines.MaxNativeLongEdge ? $"{edge} (2K)" : edge.ToString(),
+                Tag = edge,
+            });
+        }
 
         ResolutionComboBox.SelectedIndex = 0;
     }
@@ -474,21 +498,23 @@ public sealed partial class MainWindow : Window
 
             var firstImageShown = false;
 
-            var imageCallback = new Progress<(int Index, byte[] Bytes)>(async result =>
+            var pendingUpscale = new List<int>();
+
+            // Runs once per image, awaited by the generator before it draws the next one: the picture shows up in its
+            // slot right away. Upscaling happens afterwards, one image at a time (see below), so the GPU only ever has
+            // one job and each upscale gets its own 0 to 100% bar.
+            async Task OnImageAsync(int index, byte[] bytes)
             {
+                if (index >= Results.Count) return;
                 try
                 {
-                    var (index, bytes) = result;
-                    if (index >= Results.Count) return;
-
-                    // Black & White: model still leaks color from prompts/lighting (live: orange water).
-                    // Force grayscale on pixels — prompt strip alone is not enough.
                     if (await PngSanity.IsMostlyBlankAsync(bytes))
                     {
                         Results[index].GenerationFailed = true;
                         return;
                     }
 
+                    // Finishing steps that prompts alone cannot enforce (see README, Design notes).
                     if (style is "Black & White" or "Film Noir" or "Zentangle")
                         bytes = await PngGrayscale.ConvertAsync(bytes);
                     if (style == "Pixel Art")
@@ -499,9 +525,6 @@ public sealed partial class MainWindow : Window
                         bytes = await PngLineArt.ConvertAsync(bytes);
 
                     Results[index].NativeGenerationBytes = bytes;
-                    if (UpscaleTargetLongEdge > 0)
-                        bytes = await ImageUpscale.UpscaleAsync(bytes, UpscaleTargetLongEdge, statusCallback, pixelArt: style == "Pixel Art");
-
                     Results[index].GenerationFailed = false;
                     Results[index].Bytes = bytes;
                     Results[index].RawPrompt = prompt;
@@ -515,19 +538,59 @@ public sealed partial class MainWindow : Window
                         firstImageShown = true;
                         ShowPreview(index);
                     }
+
+                    pendingUpscale.Add(index);
                 }
                 catch (Exception ex)
                 {
                     await ShowMessageAsync($"Failed to load a generated image:\n\n{ex.GetType().Name}: {ex.Message}");
                 }
-            });
+            }
 
-            await _imageGenerator.GenerateImagesAsync(
-                plan.Model, plan.FullPrompt, baseImageBytes: null, statusCallback, imageCallback,
-                plan.ExtraNegative, plan.Width, plan.Height, progressFillCallback,
-                guidanceScaleOverride: plan.GuidanceScaleOverride,
-                inferenceStepsOverride: plan.InferenceSteps,
-                lowMemory: plan.LowMemory);
+            await _imageGenerator.GenerateAsync(
+                new GenerationRequest(plan.Engine, plan.FullPrompt, plan.Width, plan.Height, SdCppGenerator.BatchSize),
+                statusCallback, OnImageAsync, progressFillCallback);
+
+            var upscaleTarget = UpscaleTargetLongEdge;
+            if (upscaleTarget > 0)
+            {
+                for (var k = 0; k < pendingUpscale.Count; k++)
+                {
+                    var slot = pendingUpscale[k];
+                    var number = k + 1;
+                    if (Results[slot].NativeGenerationBytes is not { } source)
+                        continue;
+
+                    // One bar for the whole upscale phase (0 to 100% across all images), like the generate phase.
+                    var count = pendingUpscale.Count;
+                    void ReportOverall(double within)
+                    {
+                        var overall = (k + within) / count;
+                        progressFillCallback.Report(overall);
+                        statusCallback.Report($"Upscale {number}/{count} \u00B7 {(int)(overall * 100)}%");
+                    }
+                    ReportOverall(0);
+                    // The tile pass is most of the work; the last few percent are the resize and texture steps.
+                    var tiles = new Progress<double>(f => ReportOverall(f * 0.92));
+                    try
+                    {
+                        var upscaled = await ImageUpscale.UpscaleAsync(
+                            source, upscaleTarget, statusCallback, pixelArt: style == "Pixel Art", progress: tiles);
+                        ReportOverall(1.0);
+                        if (!ReferenceEquals(upscaled, source))
+                        {
+                            Results[slot].Bytes = upscaled;
+                            Results[slot].Thumbnail = await LoadBitmapImageAsync(upscaled);
+                            if (_currentPreviewIndex == slot)
+                                ShowPreview(slot);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        await ShowMessageAsync($"Upscaling image {number} failed:\n\n{ex.GetType().Name}: {ex.Message}");
+                    }
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -578,7 +641,6 @@ public sealed partial class MainWindow : Window
         {
             var aspectChoice = item.GenerationAspectLabel ?? GetSelectedAspectLabel();
             var plan = BuildGenerationPlan(prompt, style, aspectChoice);
-            var varySteps = GenerationProfile.ComputeVarySteps(plan.InferenceSteps);
 
             BeginHeaderModelDownloadIfNeeded();
             var statusCallback = CreateStatusCallback();
@@ -586,14 +648,9 @@ public sealed partial class MainWindow : Window
 
             var (srcWidth, srcHeight) = await PngSanity.GetPixelSizeAsync(sourceBytes);
 
-            var images = await _imageGenerator.GenerateImagesAsync(
-                plan.Model, plan.FullPrompt, baseImageBytes: sourceBytes, statusCallback, imageCallback: null,
-                plan.ExtraNegative, srcWidth, srcHeight, progressFillCallback,
-                strength: GenerationProfile.VaryStrength,
-                guidanceScaleOverride: plan.GuidanceScaleOverride,
-                inferenceStepsOverride: varySteps,
-                batchSizeOverride: 1,
-                lowMemory: plan.LowMemory);
+            var images = await _imageGenerator.GenerateAsync(
+                new GenerationRequest(plan.Engine, plan.FullPrompt, srcWidth, srcHeight, 1, sourceBytes, VaryStrength),
+                statusCallback, onImage: null, progressFillCallback);
 
             if (images.Count == 0 || images[0] is not { } varied)
             {
@@ -644,47 +701,20 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private sealed record GenerationPlan(
-        ModelDefinition Model,
-        string FullPrompt,
-        string ExtraNegative,
-        int Width,
-        int Height,
-        int InferenceSteps,
-        float? GuidanceScaleOverride,
-        bool LowMemory = false);
+    private sealed record GenerationPlan(EngineDefinition Engine, string FullPrompt, int Width, int Height);
 
     private GenerationPlan BuildGenerationPlan(string userPrompt, string style, string? aspectChoiceOverride = null)
     {
         var aspectChoice = aspectChoiceOverride
             ?? ((ComboBoxItem)AspectComboBox.SelectedItem).Content?.ToString() ?? "Square";
-        var (fullPrompt, extraNegative, guidanceMultiplier) = BuildPrompt(userPrompt, style);
-
-        var model = ModelCatalog.DreamShaperXLLightning;
-        var selectedTier = SelectedQualityTier;
-        var isNative = selectedTier == GenerationProfile.QualityTier.Native;
-        // Native reuses the existing 896 recipe (steps / guidance) so every style behaves as it already does;
-        // only the canvas size changes.
-        var tier = GenerationProfile.ResolveEffectiveTier(
-            isNative ? GenerationProfile.QualityTier.Quality : selectedTier,
-            _gpuCapabilities.SupportsHighVramQuality);
-        var baseGuidance = GenerationProfile.GetBaseGuidance(model, tier);
-        var guidanceScaleOverride = guidanceMultiplier == 1f ? (float?)null : baseGuidance * guidanceMultiplier;
-        var sampleSize = GenerationProfile.GetSampleSize(model, tier);
-        var (width, height) = isNative
-            ? NativeSizes.Get(aspectChoice)
-            : ComputeDimensions(sampleSize, aspectChoice);
-        var lowMemory = isNative && NativeSizes.NeedsLowMemory(_gpuCapabilities.DedicatedVideoMemoryGigabytes);
-
-        var baseSteps = GenerationProfile.GetBaseSteps(model, tier);
-        var inferenceSteps = GenerationProfile.ComputeInferenceSteps(
-            baseSteps, aspectChoice, style, _gpuCapabilities.SupportsExtendedLightningSteps, tier);
-
-        return new GenerationPlan(model, fullPrompt, extraNegative, width, height, inferenceSteps, guidanceScaleOverride, lowMemory);
+        var engine = SelectedEngine;
+        var (width, height) = ComputeDimensions(SelectedLongEdge, aspectChoice);
+        return new GenerationPlan(engine, EngineStyles.Build(engine.Id, userPrompt, style), width, height);
     }
 
     private void SetControlsEnabled(bool enabled)
     {
+        ModelComboBox.IsEnabled = enabled;
         StyleComboBox.IsEnabled = enabled;
         AspectComboBox.IsEnabled = enabled;
         ResolutionComboBox.IsEnabled = enabled;
@@ -895,9 +925,6 @@ public sealed partial class MainWindow : Window
         return string.IsNullOrEmpty(slug) ? "TXT2IMG" : slug;
     }
 
-    private static (string Prompt, string ExtraNegative, float GuidanceScaleMultiplier) BuildPrompt(string prompt, string style) =>
-        StylePromptBuilder.BuildPrompt(prompt, style);
-
     private void UpdateStyleDescription()
     {
         if (StyleDescriptionText is null) return;
@@ -946,14 +973,8 @@ public sealed partial class MainWindow : Window
         DispatcherQueue.TryEnqueue(RefreshAspectDependentLayout);
     }
 
-    // Reshaping to the same total area as the native square (the previous approach) stretches the
-    // long edge past SampleSize for every non-square aspect — e.g. a 768 base at 16:9 reshaped up
-    // to 1024 wide — which reintroduces both the GPU-driver-watchdog risk and the anatomy/limb
-    // duplication artifacts that the 768 baseline (see ModelCatalog — a TDR mitigation) exists to
-    // avoid: observed in practice on landscape Oil Painting and Fantasy Art results. Capping the
-    // long edge at SampleSize and scaling the short edge down from there keeps every aspect ratio
-    // within the same tested-safe resolution as the square default, trading a smaller total image
-    // area on non-square aspects for reliably correct anatomy.
+    // The long edge is fixed by the Resolution picker and the short edge follows the aspect ratio, so no
+    // size ever exceeds the picked long edge (and never the 2048 px / ~4 MP the models draw cleanly).
     private static (int Width, int Height) ComputeDimensions(int sampleSize, string aspect)
     {
         var (aspectWidth, aspectHeight) = GetAspectRatio(aspect);
@@ -973,7 +994,7 @@ public sealed partial class MainWindow : Window
         return (RoundToMultipleOf64(width), RoundToMultipleOf64(height));
     }
 
-    // SDXL / OnnxStack require multiples of 64 on both axes (432-high 16:9 is invalid → use 448).
+    // Multiples of 64 on both axes (a 16:9 short edge of 432 becomes 448).
     private static int RoundToMultipleOf64(double value) => Math.Max(64, (int)Math.Round(value / 64.0) * 64);
 
     private static (double Width, double Height) GetAspectRatio(string aspect) => aspect switch
@@ -1176,6 +1197,10 @@ public sealed partial class MainWindow : Window
     private async Task<BitmapImage> LoadBitmapImageAsync(byte[] imageBytes)
     {
         var image = new BitmapImage();
+        // Screens never need an 8K decode: cap what is held for display. The stored bytes (save / copy) stay full size.
+        var (pixelWidth, _) = await PngSanity.GetPixelSizeAsync(imageBytes);
+        if (pixelWidth > 2400)
+            image.DecodePixelWidth = 2400;
         using var ms = new MemoryStream(imageBytes);
         await image.SetSourceAsync(ms.AsRandomAccessStream());
         return image;

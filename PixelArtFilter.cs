@@ -1,7 +1,7 @@
 namespace TXT2IMG;
 
 /// <summary>
-/// SDXL does not draw true pixels: even with pixel-art prompts, animals, cars and faces keep smooth shading.
+/// Image models do not draw true pixels: even with pixel-art prompts, animals, cars and faces keep smooth shading.
 /// Like the Black &amp; White grayscale step, the look is enforced on the pixels after generation: average each
 /// block, quantize the palette, and repeat the block, so every result is genuinely blocky with a limited palette.
 /// </summary>
