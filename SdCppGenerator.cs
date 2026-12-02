@@ -73,7 +73,8 @@ public sealed class SdCppGenerator : IImageGenerator
             for (var i = 0; i < request.Count; i++)
             {
                 status?.Report(i == 0 ? "Loading..." : $"Generating {i + 1} of {request.Count}");
-                var bytes = await RunOneAsync(request, initPath, workFolder, Random.Shared.Next(1, int.MaxValue), cancellationToken);
+                var bytes = await RunOneAsync(request, initPath, workFolder, Random.Shared.Next(1, int.MaxValue), cancellationToken,
+                    request.InitImage is null ? PersonHints[i % PersonHints.Length] : "");
                 images.Add(bytes);
                 if (onImage is not null)
                     await onImage(i, bytes);
@@ -89,8 +90,26 @@ public sealed class SdCppGenerator : IImageGenerator
         }
     }
 
+    // The models are distilled, so five seeds of "a portrait of a man" give nearly the same man. For prompts about
+    // people, images 2-5 get a short hint that moves age, hair and clothing; image 1 is exactly the user's prompt.
+    private static readonly string[] PersonHints =
+    {
+        "",
+        "A different, unique individual from the usual.",
+        "A candid, distinctive individual with unusual features.",
+        "An uncommon-looking individual of a varied age.",
+        "A distinctive individual with unique hair and face.",
+    };
+
+    private static readonly System.Text.RegularExpressions.Regex PersonWords = new(
+        @"(man|men|woman|women|person|people|portrait|girl|boy|child|children|kid|kids|friends?|family|couple|" +
+        @"fisherman|farmer|king|queen|knight|wizard|warrior|lady|guy|baby|grandmother|grandfather|student|dancer|musician|chef)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static bool MentionsPerson(string prompt) => PersonWords.IsMatch(prompt);
+
     private static async Task<byte[]> RunOneAsync(
-        GenerationRequest request, string? initPath, string workFolder, int seed, CancellationToken ct)
+        GenerationRequest request, string? initPath, string workFolder, int seed, CancellationToken ct, string promptHint = "")
     {
         var engine = request.Engine;
         var outPath = Path.Combine(workFolder, $"out-{Guid.NewGuid():N}.png");
@@ -111,7 +130,7 @@ public sealed class SdCppGenerator : IImageGenerator
         Add("--diffusion-model", EngineStore.PathOf(EngineStore.ModelFor(engine)));
         Add("--llm", EngineStore.PathOf(Engines.TextEncoder));
         Add("--vae", EngineStore.PathOf(engine.Vae));
-        Add("-p", request.Prompt);
+        Add("-p", promptHint.Length > 0 && MentionsPerson(request.Prompt) ? $"{request.Prompt} {promptHint}" : request.Prompt);
         Add("--cfg-scale", engine.Guidance.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("--steps", engine.Steps.ToString());
         Add("-s", seed.ToString());
