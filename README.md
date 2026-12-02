@@ -22,7 +22,7 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 
 - **Local generation** — prompts and images stay on your PC; the only network use is the one-time model download on first use
 - **Model picker** — FLUX.2 Klein or Z-Image Turbo; each downloads on first selection, and any or all can be installed (see [Models](#models))
-- **35 style presets** — alphabetized in the dropdown, each with a live description, worded and tested for each model (see [Styles](#styles))
+- **53 style presets** — alphabetized in the dropdown, each with a live description, worded and tested for each model (see [Styles](#styles))
 - **Aspect ratio picker** — Square, Landscape/Portrait 16:9, Landscape/Portrait 4:3 (defaults to Landscape 16:9)
 - **Resolution** — long edge of **1024**, **1536** or **2048 (2K)**; both models stay clean through 2K on a 16 GB card
 - **AI upscale** — optional **1080p / 2K / 4K** long edge after each image using Real-ESRGAN x4plus (BSD-3-Clause) on your GPU; sharper edges, hair and fabric, with fine texture added back; the 64 MB model downloads once on first use
@@ -47,9 +47,9 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 
 The style presets are the heart of this app. Each style is a short, plain-language description added after your prompt, written and tested separately for each model, because the two read style words differently. The paper-craft styles are phrased as "an artwork made entirely of paper" so the whole picture is made of paper rather than a photograph of a paper object.
 
-- **Painterly & traditional media** — **Oil Painting**, **Soft Oil**, **Graphic Oil**, **Watercolor**, **Claymation**, **Cubist**, **Ink Wash**, **Impressionist**, **Pointillism**, **Tribal**, **Zentangle**.
-- **Illustration & comics** — **Cartoon**, **Anime**, **Comic Book**, **Fantasy Art**, **Dark Fantasy**, **Pop Art**, **Line Art**, **Silhouette**.
-- **Graphic & digital / craft** — **Icon**, **Pixel Art**, **3D Render**, **Cyberpunk**, **Futuristic**, **Steampunk**, **Origami**, **Kirigami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Stacked Papercut**.
+- **Painterly & traditional media** — **Oil Painting**, **Soft Oil**, **Graphic Oil**, **Watercolor**, **Claymation**, **Cubist**, **Ink Wash**, **Impressionist**, **Pointillism**, **Tribal**, **Zentangle**, **Pencil Sketch**, **Colored Pencil**, **Crayon Drawing**, **Chalk Pastel**, **Gouache Painting**, **Linocut**, **Scratchboard**, **Risograph**.
+- **Illustration & comics** — **Cartoon**, **Anime**, **Comic Book**, **Fantasy Art**, **Dark Fantasy**, **Pop Art**, **Line Art**, **Silhouette**, **Art Nouveau**, **Art Deco Poster**, **Synthwave**.
+- **Graphic & digital / craft** — **Icon**, **Pixel Art**, **3D Render**, **Cyberpunk**, **Futuristic**, **Steampunk**, **Origami**, **Kirigami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Stacked Papercut**, **Stained Glass**, **Mosaic**, **Felt Craft**, **Embroidery**, **Low Poly**, **Voxel Art**, **Blueprint**.
 - **Photographic** — **Photorealistic**, **Black & White**, **Vintage Photo**, **Film Noir**.
 - **None** — no style at all, letting the model interpret your prompt on its own.
 
@@ -70,7 +70,7 @@ Both are Apache-2.0 and share one text encoder, so a second model only adds its 
 
 - **Native size tops out at 2048 (2K).** Both models draw clean pictures up to about 4 megapixels and break past it (smeared textures, duplicated subjects), even on cards with plenty of memory. 4K therefore comes from **Upscale**, not from drawing that large.
 - **One engine process per image.** The image model loads, draws, and exits, so the GPU is free for the upscaler and nothing stays in memory between clicks.
-- **The look is part of the pixels for some styles.** Black & White, Film Noir and Zentangle are converted to true grayscale, Pixel Art gets a real pixel grid, Comic Book gets Ben-Day halftone dots, and Line Art is reduced to outlines, because prompts alone do not enforce those looks.
+- **The look is part of the pixels for some styles.** Black & White, Film Noir, Zentangle, Pencil Sketch and Scratchboard are converted to true grayscale, Blueprint keeps everything blue and white, Pixel Art gets a real pixel grid, Comic Book gets Ben-Day halftone dots, and Line Art is reduced to outlines, because prompts alone do not enforce those looks.
 - **Single centered Preview** — generation is text + style; **"New Variation"** is a separate, targeted image-to-image pass on a finished result.
 
 ---
@@ -80,7 +80,7 @@ Both are Apache-2.0 and share one text encoder, so a second model only adds its 
 - **New engines.** SDXL / DreamShaper and OnnxStack are removed. The app now runs **FLUX.2 Klein** and **Z-Image Turbo** through stable-diffusion.cpp, chosen from a **Model** dropdown, each downloaded on first use.
 - **2K native.** Resolution is now 1024 / 1536 / 2048; 4K is an upscale.
 - **Style set re-tested per model.** Styles that could not be made consistent were cut (Low Poly, Concept Art, Colorful Vector, Minimalist, Minecraft); the rest were reworded and checked on both models.
-- **Finishing steps** for Black & White, Film Noir, Zentangle (grayscale), Pixel Art (real pixel grid), Comic Book (halftone dots) and Line Art (outlines only).
+- **Finishing steps** for Black & White, Film Noir, Zentangle, Pencil Sketch, Scratchboard (grayscale), Blueprint (blue and white only), Pixel Art (real pixel grid), Comic Book (halftone dots) and Line Art (outlines only).
 - **Upscaler** rebuilt around Real-ESRGAN with texture add-back instead of a plain resize.
 
 ## What's new in v1.1.2

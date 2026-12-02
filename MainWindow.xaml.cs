@@ -42,37 +42,55 @@ public sealed partial class MainWindow : Window
         "None",
         "3D Render",
         "Anime",
+        "Art Deco Poster",
+        "Art Nouveau",
         "Black & White",
+        "Blueprint",
         "Cartoon",
+        "Chalk Pastel",
         "Claymation",
+        "Colored Pencil",
         "Comic Book",
+        "Crayon Drawing",
         "Cubist",
         "Cyberpunk",
         "Dark Fantasy",
+        "Embroidery",
         "Fantasy Art",
+        "Felt Craft",
         "Film Noir",
         "Futuristic",
+        "Gouache Painting",
         "Graphic Oil",
         "Icon",
         "Impressionist",
         "Ink Wash",
         "Kirigami",
         "Line Art",
+        "Linocut",
+        "Low Poly",
+        "Mosaic",
         "Oil Painting",
         "Origami",
         "Paper Cut Collage",
         "Paper Quilling",
         "Papercut Shadow Box",
+        "Pencil Sketch",
         "Photorealistic",
         "Pixel Art",
         "Pointillism",
         "Pop Art",
+        "Risograph",
+        "Scratchboard",
         "Silhouette",
         "Soft Oil",
         "Stacked Papercut",
+        "Stained Glass",
         "Steampunk",
+        "Synthwave",
         "Tribal",
         "Vintage Photo",
+        "Voxel Art",
         "Watercolor",
         "Zentangle",
     ];
@@ -103,6 +121,28 @@ public sealed partial class MainWindow : Window
             if (args.DidSizeChange)
                 DispatcherQueue.TryEnqueue(RefreshAspectDependentLayout);
         };
+    }
+
+    // Finishing steps that prompts alone cannot enforce (see README, Design notes): the look is applied to the
+    // pixels. Black & White, Film Noir, Zentangle, Pencil Sketch and Scratchboard are true grayscale; Blueprint
+    // keeps everything blue and white (Z-Image draws animals in full color otherwise).
+    private static async Task<byte[]> ApplyFinishingStepAsync(string style, byte[] bytes)
+    {
+        switch (style)
+        {
+            case "Black & White" or "Film Noir" or "Zentangle" or "Pencil Sketch" or "Scratchboard":
+                return await PngGrayscale.ConvertAsync(bytes);
+            case "Pixel Art":
+                return await PngPixelate.ConvertAsync(bytes);
+            case "Comic Book":
+                return await PngHalftone.ConvertAsync(bytes);
+            case "Line Art":
+                return await PngLineArt.ConvertAsync(bytes);
+            case "Blueprint":
+                return await PngBlueprint.ConvertAsync(bytes);
+            default:
+                return bytes;
+        }
     }
 
     private string SelectedStyle => StyleComboBox.SelectedItem?.ToString() ?? "None";
@@ -514,15 +554,7 @@ public sealed partial class MainWindow : Window
                         return;
                     }
 
-                    // Finishing steps that prompts alone cannot enforce (see README, Design notes).
-                    if (style is "Black & White" or "Film Noir" or "Zentangle")
-                        bytes = await PngGrayscale.ConvertAsync(bytes);
-                    if (style == "Pixel Art")
-                        bytes = await PngPixelate.ConvertAsync(bytes);
-                    if (style == "Comic Book")
-                        bytes = await PngHalftone.ConvertAsync(bytes);
-                    if (style == "Line Art")
-                        bytes = await PngLineArt.ConvertAsync(bytes);
+                    bytes = await ApplyFinishingStepAsync(style, bytes);
 
                     Results[index].NativeGenerationBytes = bytes;
                     Results[index].GenerationFailed = false;
@@ -664,14 +696,7 @@ public sealed partial class MainWindow : Window
                 return;
             }
 
-            if (style is "Black & White" or "Film Noir" or "Zentangle")
-                varied = await PngGrayscale.ConvertAsync(varied);
-            if (style == "Pixel Art")
-                varied = await PngPixelate.ConvertAsync(varied);
-            if (style == "Comic Book")
-                varied = await PngHalftone.ConvertAsync(varied);
-            if (style == "Line Art")
-                varied = await PngLineArt.ConvertAsync(varied);
+            varied = await ApplyFinishingStepAsync(style, varied);
 
             item.NativeGenerationBytes = varied;
             if (UpscaleTargetLongEdge > 0)
@@ -935,7 +960,7 @@ public sealed partial class MainWindow : Window
             "Cartoon" => "Cartoon — bold outlines, bright colors, full scene",
             "Icon" => "Flat vector logo/icon — one centered glyph, minimal palette",
             "Comic Book" => "Graphic novel comic — bold ink, halftone, dynamic angle",
-            "Anime" => "Manga/cel anime — clean line art, masterpiece quality tags",
+            "Anime" => "Manga/cel anime — clean line art, flat cel shading, painted skies",
             "Watercolor" => "Wet-on-wet watercolor — paper texture, pastel tones",
             "Graphic Oil" => "Hard-edged textured oil — blocky palette-knife paint on the subject",
             "Oil Painting" => "Classical oil — thick brushstrokes, canvas texture, museum",
@@ -945,7 +970,7 @@ public sealed partial class MainWindow : Window
             "Dark Fantasy" => "Dark medieval fantasy — muted tones, epic mood",
             "Photorealistic" => "Real photograph — natural light, true skin texture and pores, no painted look",
             "Pixel Art" => "16-bit RPG pixel art — clean hard pixels, limited palette",
-            "3D Render" => "Pixar/Blender CGI — smooth natural studio lighting",
+            "3D Render" => "Stylized 3D animated-film look — smooth rounded shapes, saturated color",
             "Futuristic" => "Clean sci-fi — chrome, blue-white light, sleek tech (not neon cyberpunk)",
             "Black & White" => "Sharp monochrome photo — full subject in scene, rich grayscale",
             "Vintage Photo" => "Yellowed film — grain, scratches, light leaks",
@@ -967,6 +992,24 @@ public sealed partial class MainWindow : Window
             "Stacked Papercut" => "Stacked papercut — precision-cut layered depth",
             "Tribal" => "Tribal — bold indigenous patterns, natural colors",
             "Zentangle" => "Zentangle — intricate monochrome meditative patterns",
+            "Stained Glass" => "Stained glass — colored glass pieces held by black lead lines, lit from behind",
+            "Mosaic" => "Mosaic — the whole picture built from small stone tiles and grout",
+            "Linocut" => "Linocut print — bold carved lines, flat inks on cream paper",
+            "Pencil Sketch" => "Pencil sketch — graphite hatching on white paper, grey tones only",
+            "Colored Pencil" => "Colored pencil — waxy layered strokes on textured paper",
+            "Risograph" => "Risograph print — pink and teal spot inks, grain and misregistration",
+            "Art Nouveau" => "Art Nouveau — flowing lines, ornate floral borders, Mucha-style flat color",
+            "Gouache Painting" => "Gouache — flat opaque matte paint, muted palette, mid-century illustration",
+            "Art Deco Poster" => "Art Deco poster — black and gold geometry, sunburst rays, 1920s glamour",
+            "Synthwave" => "Synthwave — neon purple and pink sunset, glowing grid, 1980s retro",
+            "Low Poly" => "Low poly — the scene built from flat-shaded triangle facets",
+            "Voxel Art" => "Voxel art — the scene built from small cubes, like blocky 3D pixels",
+            "Blueprint" => "Blueprint — thin white lines on blue drafting paper, grid and measurement ticks",
+            "Scratchboard" => "Scratchboard — white scratched lines on solid black, engraved hatching",
+            "Crayon Drawing" => "Crayon drawing — thick waxy strokes, bright colors, naive hand-drawn look",
+            "Felt Craft" => "Felt craft — cut wool felt pieces stitched together, fuzzy fibers",
+            "Embroidery" => "Embroidery — the picture stitched in colored thread on fabric",
+            "Chalk Pastel" => "Chalk pastel — soft powdery colors on dark paper",
             _ => "No style applied — just your prompt, as the model interprets it by default", // None
         };
 

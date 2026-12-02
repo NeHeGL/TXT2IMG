@@ -94,7 +94,7 @@
                         <TextBlock Text="Everything runs on this PC."
                                    Foreground="{StaticResource SubtleTextBrush}" FontSize="12" />
                         <TextBlock x:Name="NewVariationHintText" Visibility="Collapsed"
-                                   Text='"New Variation" makes a new take on the selected image.'
+                                   Text='New Variation: a new take on the selected image.'
                                    Foreground="{StaticResource SubtleTextBrush}" FontSize="12"
                                    TextWrapping="WrapWholeWords" />
                         <TextBlock x:Name="FirstRunDownloadText" Visibility="Collapsed"
