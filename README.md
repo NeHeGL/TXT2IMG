@@ -24,8 +24,8 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 - **Model picker** — FLUX.2 Klein or Z-Image Turbo; each downloads on first selection, and any or all can be installed (see [Models](#models))
 - **53 style presets** — alphabetized in the dropdown, each with a live description, worded and tested for each model (see [Styles](#styles))
 - **Aspect ratio picker** — Square, Landscape/Portrait 16:9, Landscape/Portrait 4:3 (defaults to Landscape 16:9)
-- **Resolution** — long edge of **1024**, **1536** or **2048 (2K)**; both models stay clean through 2K on a 16 GB card
-- **AI upscale** — optional **1080p / 2K / 4K** long edge after each image using Real-ESRGAN x4plus (BSD-3-Clause) on your GPU; sharper edges, hair and fabric, with fine texture added back; the 64 MB model downloads once on first use
+- **Resolution** — long edge of **1024**, **1536** or **2048 (2K)**; Klein offers all three, Z-Image stops at **1536** because it starts drawing a second copy of the subject at 2K (measured: 4 in 60 at 2048×1152, 0 in 60 at 1536×864); both fit a 16 GB card
+- **AI upscale** — optional **1080p / 2K / 4K / 8K** long edge, done one image at a time after all five are drawn (one progress bar), using Real-ESRGAN x4plus (BSD-3-Clause) on your GPU; sharper edges, hair and fabric, with fine texture added back; the 64 MB model downloads once on first use
 - **Generates 5 variations per prompt** so you can pick the best result in one pass
 - **"New Variation" button** — image-to-image tweak of the selected result (same prompt/layout, new details)
 - **Model download progress** — first-use download fills the **Generate** button with percent; downloads resume if interrupted
@@ -37,7 +37,7 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 
 1. Type a prompt and press Enter (or click **Generate**)
 2. Pick a **Model**, a **Style** and an **Aspect Ratio** — the panel next to the results describes the selected style
-3. Pick **Resolution** (1024, 1536 or 2048) and optionally **Upscale** (1080p / 2K / 4K) for export size
+3. Pick **Resolution** (1024, 1536 or 2048; Z-Image stops at 1536) and optionally **Upscale** (1080p / 2K / 4K / 8K) for export size
 4. Click any of the 5 results to preview it; use **"New Variation"** on a keeper for another take
 5. **Copy to Clipboard** or **Save as PNG**
 
@@ -68,7 +68,7 @@ Both are Apache-2.0 and share one text encoder, so a second model only adds its 
 
 ## Design notes
 
-- **Native size tops out at 2048 (2K).** Both models draw clean pictures up to about 4 megapixels and break past it (smeared textures, duplicated subjects), even on cards with plenty of memory. 4K therefore comes from **Upscale**, not from drawing that large.
+- **Native size tops out at 2048 (2K) for Klein and 1536 for Z-Image.** Klein draws clean pictures up to about 4 megapixels and smears faces past about 7. Z-Image keeps sharp faces but starts duplicating the subject at 2K (a second puppy in 4 of 60 wide frames), so it stops at 1536. Bigger pictures therefore come from **Upscale**, not from drawing that large.
 - **One engine process per image.** The image model loads, draws, and exits, so the GPU is free for the upscaler and nothing stays in memory between clicks.
 - **The look is part of the pixels for some styles.** Black & White, Film Noir, Zentangle, Pencil Sketch and Scratchboard are converted to true grayscale, Blueprint keeps everything blue and white, Pixel Art gets a real pixel grid, Comic Book gets Ben-Day halftone dots, and Line Art is reduced to outlines, because prompts alone do not enforce those looks.
 - **Single centered Preview** — generation is text + style; **"New Variation"** is a separate, targeted image-to-image pass on a finished result.

@@ -17,16 +17,13 @@ public sealed record EngineDefinition(
     float Guidance,
     EngineFile Model,
     EngineFile SmallModel,
-    EngineFile Vae);
+    EngineFile Vae,
+    int MaxNativeLongEdge);
 
 public static class Engines
 {
     // Cards under this much dedicated VRAM get the 4-bit model files.
     public const double SmallModelBelowGigabytes = 10;
-
-    // Quality is flat from 1 MP up to about 4 MP (2048x2048) in both models and breaks beyond it
-    // (smeared textures, duplicated subjects); native sizes never go past this long edge.
-    public const int MaxNativeLongEdge = 2048;
 
     private const string RuntimeVersion = "master-1171-f93d45b";
 
@@ -53,7 +50,9 @@ public static class Engines
         SmallModel: new("klein/flux-2-klein-4b-Q4_0.gguf",
             "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/main/flux-2-klein-4b-Q4_0.gguf", 2_460_378_560),
         Vae: new("klein/vae.safetensors",
-            "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/resolve/main/vae/diffusion_pytorch_model.safetensors", 168_120_878));
+            "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/resolve/main/vae/diffusion_pytorch_model.safetensors", 168_120_878),
+        // Clean up to about 4 MP (2048x2048); faces smear from about 7 MP.
+        MaxNativeLongEdge: 2048);
 
     public static readonly EngineDefinition ZImage = new(
         Id: "zimage",
@@ -66,7 +65,10 @@ public static class Engines
         SmallModel: new("zimage/z_image_turbo-Q4_K.gguf",
             "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/main/z_image_turbo-Q4_K.gguf", 3_864_250_304),
         Vae: new("zimage/vae.safetensors",
-            "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/resolve/main/vae/diffusion_pytorch_model.safetensors", 167_666_902));
+            "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/resolve/main/vae/diffusion_pytorch_model.safetensors", 167_666_902),
+        // Measured on "a golden retriever puppy sitting on a wooden porch", 60 seeds per size: 1024x576 and
+        // 1536x864 never drew a second dog, 2048x1152 did 4 times in 60. Bigger pictures come from the upscaler.
+        MaxNativeLongEdge: 1536);
 
     public static readonly EngineDefinition[] All = [Klein, ZImage];
 

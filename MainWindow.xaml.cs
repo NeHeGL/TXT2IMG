@@ -442,8 +442,9 @@ public sealed partial class MainWindow : Window
     private EngineDefinition SelectedEngine =>
         ModelComboBox?.SelectedItem is ComboBoxItem { Tag: string id } ? Engines.ById(id) : Engines.Klein;
 
-    // Long edge, in pixels, of the picture the model draws. Both models stay clean up to 2048 (about 4 MP);
-    // 4K comes from the Upscale picker, not from drawing that large (it smears and duplicates).
+    // Long edge, in pixels, of the picture the model draws. Each engine has its own clean limit
+    // (EngineDefinition.MaxNativeLongEdge); larger pictures come from the Upscale picker, not from drawing that
+    // large (it smears and duplicates subjects).
     private int SelectedLongEdge =>
         ResolutionComboBox.SelectedItem is ComboBoxItem { Tag: int edge } ? edge : 1024;
 
@@ -468,6 +469,7 @@ public sealed partial class MainWindow : Window
 
     private void ModelComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        RefreshResolutionOptions();
         if (NewVariationHintText is null)
             return;
         RefreshHeaderSecondLine();
@@ -475,17 +477,29 @@ public sealed partial class MainWindow : Window
 
     private void InitializeResolutionOptions()
     {
+        RefreshResolutionOptions();
+    }
+
+    // The picker lists only sizes the chosen engine draws cleanly; the pick is kept when it is still offered.
+    private void RefreshResolutionOptions()
+    {
+        if (ResolutionComboBox is null)
+            return;
+
+        var previous = SelectedLongEdge;
+        var limit = SelectedEngine.MaxNativeLongEdge;
         ResolutionComboBox.Items.Clear();
-        foreach (var edge in new[] { 1024, 1536, Engines.MaxNativeLongEdge })
+        foreach (var edge in new[] { 1024, 1536, 2048 }.Where(e => e <= limit))
         {
             ResolutionComboBox.Items.Add(new ComboBoxItem
             {
-                Content = edge == Engines.MaxNativeLongEdge ? $"{edge} (2K)" : edge.ToString(),
+                Content = edge == 2048 ? $"{edge} (2K)" : edge.ToString(),
                 Tag = edge,
             });
         }
 
-        ResolutionComboBox.SelectedIndex = 0;
+        var keep = ResolutionComboBox.Items.Cast<ComboBoxItem>().ToList().FindIndex(i => (int)i.Tag == previous);
+        ResolutionComboBox.SelectedIndex = keep >= 0 ? keep : 0;
     }
 
     private async Task GenerateAsync()
