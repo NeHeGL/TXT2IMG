@@ -22,10 +22,10 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 
 - **Local generation** — prompts and images stay on your PC; the only network use is the one-time model download on first run
 - **DreamShaper XL Lightning only** — one fast, high-quality model (see [Models](#models) for why SDXL Base was dropped)
-- **39 style presets** — alphabetized in the dropdown, each with a live description and neighbor-fencing negatives (see [Styles](#styles)). Mix of hand-tuned DreamShaper recipes and StyleSelectorXL templates adapted for Lightning.
+- **35 style presets** — alphabetized in the dropdown, each with a live description and neighbor-fencing negatives (see [Styles](#styles)). Mix of hand-tuned DreamShaper recipes and StyleSelectorXL templates adapted for Lightning.
 - **Aspect ratio picker** — Square, Landscape/Portrait 16:9, Landscape/Portrait 4:3 (defaults to Landscape 16:9)
-- **Resolution** — **768** (fast) or **896** (sharper; GPU max). Large GPUs (≥ ~18 GiB dedicated) use a stronger denoise recipe automatically at **896**.
-- **4K upscale** — optional CPU resize to 3840 px long edge after each image (preview/save/export; img2img **"New Variation"** still uses native GPU resolution)
+- **Resolution** — **768** (fast), **896** (sharper), or **Native** (~1 megapixel: 1024², 1344×768, 1152×896 and their portrait twins — the sizes SDXL was trained on, so framing and anatomy look more natural). Native turns on low-memory mode automatically on GPUs under 24 GB (about 6 GB peak instead of ~14.6 GB, same pixels).
+- **AI upscale** — optional **1080p / 2K / 4K** long edge after each image using Real-ESRGAN x4plus (BSD-3-Clause) on your GPU; the 64 MB model downloads once on first use (preview/save/export; img2img **"New Variation"** still uses native GPU resolution)
 - **Generates 5 variations per prompt** so you can pick the best result in one pass
 - **"New Variation" button** — img2img tweak of the selected result (same prompt/layout, new details)
 - **Model download progress** — first-run download fills the **Generate** button with percent; status text cycles yellow notice → green download message → **"New Variation"** hint; downloads resume if interrupted
@@ -37,7 +37,7 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 
 1. Type a prompt and press Enter (or click **Generate**)
 2. Pick a **Style** and **Aspect Ratio** — the panel next to the results shows a description of the selected style
-3. Pick **Resolution** (**768** or **896**) and optionally **4K upscale** for export size
+3. Pick **Resolution** (**768**, **896** or **Native**) and optionally **Upscale** (1080p / 2K / 4K) for export size
 4. Click any of the 5 results to preview it; use **"New Variation"** on a keeper for another take
 5. **Copy to Clipboard** or **Save as PNG**
 
@@ -50,9 +50,9 @@ The style presets are the heart of this app, and getting them right took the bul
 Most of that work was **differentiation**. Left alone, a small distilled model happily collapses neighboring styles into the same image: Oil Painting slides into Graphic Oil's palette-knife slabs, Cartoon and Anime and Comic Book blur together, flat/vector styles quietly render as photos, and half the palette drifts toward the same "red-and-black poster" look. Every style therefore carries negative-prompt terms aimed squarely at its closest neighbor, so the lineup stays visually distinct:
 
 - **Painterly & traditional media** — **Oil Painting**, **Soft Oil**, **Graphic Oil**, **Watercolor**, **Claymation**, **Cubist**, **Ink Wash**, **Impressionist**, **Pointillism**, **Tribal**, **Zentangle**.
-- **Illustration & comics** — **Cartoon**, **Anime**, **Comic Book**, **Concept Art**, **Fantasy Art**, **Dark Fantasy**, **Minimalist**, **Pop Art**, **Line Art**, **Silhouette**.
-- **Graphic & digital / craft** — **Colorful Vector**, **Icon**, **Pixel Art**, **3D Render**, **Cyberpunk**, **Futuristic**, **Steampunk**, **Low Poly**, **Minecraft**, **Origami**, **Kirigami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Stacked Papercut**.
-- **Photographic** — **Black & White**, **Vintage Photo**, **Film Noir**.
+- **Illustration & comics** — **Cartoon**, **Anime**, **Comic Book**, **Fantasy Art**, **Dark Fantasy**, **Pop Art**, **Line Art**, **Silhouette**.
+- **Graphic & digital / craft** — **Icon**, **Pixel Art**, **3D Render**, **Cyberpunk**, **Futuristic**, **Steampunk**, **Origami**, **Kirigami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Stacked Papercut**.
+- **Photographic** — **Photorealistic**, **Black & White**, **Vintage Photo**, **Film Noir**.
 - **None** — no style suffix at all, letting the model interpret your prompt on its own.
 
 Many of the papercraft / geometric / classic-art presets use [StyleSelectorXL](https://github.com/ahgsql/StyleSelectorXL) prompt templates (with light fences where DreamShaper needed them). Others were built or retuned here for Lightning. Full attribution is in [Credits](#credits).
@@ -70,23 +70,23 @@ Runs Stable Diffusion XL locally via [OnnxStack](https://github.com/saluteai/Onn
 ## Design notes
 
 - **Single centered Preview** — the old side-by-side reference/img2img edit panel (load a photo, restyle or age a face, etc.) was removed because it never worked reliably with DreamShaper Lightning. Generation is text + style; the **"New Variation"** button is a separate, targeted img2img path on a finished result.
-- **896** is the safe GPU long-edge cap (1024 repeatedly tripped TDR on DirectML). **4K upscale** is export-only, not extra denoise. Defaults stay safe on ~16 GB VRAM cards; larger cards get a stronger denoise recipe at **896**, not a higher canvas size.
+- **896** is the long-edge cap for the older tiers (1024 once tripped TDR on DirectML). **Native** uses ~1 MP trained sizes with low-memory mode on smaller GPUs. **Upscale** is export-only AI sharpening, not extra denoise. Defaults stay safe on ~16 GB VRAM cards.
 
 ---
 
 ## What's new in v1.1.2
 
-- **Resolution picker** — **768** (fast) or **896** (sharper; GPU max).
+- **Resolution picker** — **768** (fast), **896** (sharper) or **Native** (~1 MP trained sizes).
 - **Large-GPU denoise** — cards with enough dedicated VRAM automatically use a stronger step/CFG recipe at **896** (same pixel size).
-- **4K upscale** — optional CPU resize to 3840 px long edge after each image for preview/save/clipboard.
+- **AI upscale** — optional 1080p / 2K / 4K via Real-ESRGAN x4plus ONNX after each image for preview/save/clipboard.
 - **Added "New Variation" button** — img2img variation of the selected result (same stored prompt/layout, new details).
 - **Model download progress** — first-run download fills the **Generate** button with percent; status text cycles yellow notice → green download message → **"New Variation"** hint; downloads resume if interrupted.
 - **Blank-image detection** — skips/report empty outputs after generation or variation.
 
 ## What's new in v1.1.1
 
-- **More styles** — **Film Noir**, **Impressionist**, **Pointillism**, **Pop Art**, **Steampunk**, plus StyleSelectorXL papercraft / geometric / ink presets (**Cubist**, **Kirigami**, **Line Art**, **Low Poly**, **Minecraft**, **Origami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Silhouette**, **Stacked Papercut**, **Tribal**, **Zentangle**, **Ink Wash**). See [Styles](#styles).
-- **Style recipe tuning** — subject fences where XL templates drifted (e.g. **Tribal** wallpaper-only outputs; **Low Poly** / **Minecraft** multi-subject clutter).
+- **More styles** — **Film Noir**, **Impressionist**, **Pointillism**, **Pop Art**, **Steampunk**, plus StyleSelectorXL papercraft / geometric / ink presets (**Cubist**, **Kirigami**, **Line Art**, **Origami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Silhouette**, **Stacked Papercut**, **Tribal**, **Zentangle**, **Ink Wash**). See [Styles](#styles).
+- **Style recipe tuning** — subject fences where XL templates drifted (e.g. **Tribal** wallpaper-only outputs).
 - **Style dropdown** — ComboBox wheel-scroll and top-align polish (one style per notch; opens aligned to the control).
 
 ## What's new in v1.1.0
@@ -141,7 +141,7 @@ It targets `net8.0-windows10.0.19041.0` with WinUI 3.
 - [LocalImageGenerator.cs](LocalImageGenerator.cs) — OnnxStack pipeline wrapper (txt2img + img2img variation)
 - [ModelDownloader.cs](ModelDownloader.cs) — model catalog and on-demand download
 - [GenerationProfile.cs](GenerationProfile.cs) / [HardwareBudget.cs](HardwareBudget.cs) / [GpuCapabilitiesProbe.cs](GpuCapabilitiesProbe.cs) — resolution tiers and VRAM-safe caps (keeps defaults safe on ~16 GB cards)
-- [ImageUpscale.cs](ImageUpscale.cs) — optional 4K long-edge CPU resize
+- [ImageUpscale.cs](ImageUpscale.cs) — Real-ESRGAN x4plus tiled upscale (replaces the old plain resize)
 - [PngSanity.cs](PngSanity.cs) — blank-image detection and PNG size helpers
 - [ExecutionProviders.cs](ExecutionProviders.cs) — DirectML/CPU execution provider setup
 - [PngGrayscale.cs](PngGrayscale.cs) / [PngTextChunk.cs](PngTextChunk.cs) — B&W pixel enforcement and PNG metadata helpers
@@ -160,8 +160,8 @@ It targets `net8.0-windows10.0.19041.0` with WinUI 3.
 
 The checkpoint and runtime are covered under [Models](#models). Most styles were built and tuned here. A few newer presets (and some later retunes) used published prompt guides as a starting point, then were adapted for DreamShaper XL Lightning (retuned positives/negatives, adjusted guidance and steps, no LoRAs). Thanks to:
 
-- [InsiderLLM — AI Art Styles & Workflows](https://insiderllm.com/guides/ai-art-styles-workflows-guide/) — starting recipes for the new **Concept Art** and **Minimalist** presets. Prompt language from the same guide also informed later retunes of styles that were already in the app (**Anime**, **Oil Painting**, **Pixel Art**, **Watercolor**, **Comic Book**, **Fantasy Art**).
-- [Stable Diffusion Art — SDXL prompts](https://stable-diffusion-art.com/sdxl-prompts/) — the basis for **Colorful Vector** (effect #11 "Fish," made subject-agnostic) and **Cyberpunk**.
-- [StyleSelectorXL](https://github.com/ahgsql/StyleSelectorXL) / [twri/sdxl_prompt_styler](https://github.com/twri/sdxl_prompt_styler) — `{prompt}` templates for many papercraft, geometric, and classic-art presets (**Pop Art**, **Pointillism**, **Impressionist**, **Film Noir**, **Steampunk**, **Tribal**, **Zentangle**, papercuts, **Low Poly**, **Minecraft**, and related). Adapted and fenced for DreamShaper XL Lightning where needed.
+- [InsiderLLM — AI Art Styles & Workflows](https://insiderllm.com/guides/ai-art-styles-workflows-guide/) — prompt language from the same guide also informed later retunes of styles that were already in the app (**Anime**, **Oil Painting**, **Pixel Art**, **Watercolor**, **Comic Book**, **Fantasy Art**).
+- [Stable Diffusion Art — SDXL prompts](https://stable-diffusion-art.com/sdxl-prompts/) — the basis for **Cyberpunk**.
+- [StyleSelectorXL](https://github.com/ahgsql/StyleSelectorXL) / [twri/sdxl_prompt_styler](https://github.com/twri/sdxl_prompt_styler) — `{prompt}` templates for many papercraft, geometric, and classic-art presets (**Pop Art**, **Pointillism**, **Impressionist**, **Film Noir**, **Steampunk**, **Tribal**, **Zentangle**, papercuts, and related). Adapted and fenced for DreamShaper XL Lightning where needed.
 
 Everything else in the lineup — including **Cartoon**, **Icon**, **Claymation**, **3D Render**, **Dark Fantasy**, **Futuristic**, **Graphic Oil**, **Soft Oil**, **Black & White**, **Vintage Photo**, and **Ink Wash** — is original tuning for this app. All recipes were reworked to hit their intended look on this model without LoRAs, and every style was tuned against its neighbors so the lineup stays distinct.

@@ -117,15 +117,20 @@
                     </ComboBox>
                     <ComboBox x:Name="ResolutionComboBox" Grid.Column="3" Grid.Row="1" Margin="10,0,0,0"
                               Width="130" Height="40" VerticalAlignment="Center"
-                              ToolTipService.ToolTip="768 or 896 px long edge (896 is the GPU maximum)." />
+                              ToolTipService.ToolTip="768 or 896 px long edge, or Native (~1 megapixel, the sizes SDXL was trained on — sharper and more natural framing)." />
                 </Grid>
                 <StackPanel Grid.Row="1" Grid.Column="1" Margin="10,0,0,0" Orientation="Vertical" Spacing="2"
                             VerticalAlignment="Center" Width="140">
-                    <!-- Spacer keeps 4K on the lower row (aligned under the control stack). -->
+                    <!-- Spacer keeps the upscale picker on the lower row (aligned under the control stack). -->
                     <Border Height="24" Opacity="0" IsHitTestVisible="False" />
-                    <CheckBox x:Name="Upscale4KCheckBox" Content="4K upscale" Foreground="White"
-                              HorizontalAlignment="Center"
-                              ToolTipService.ToolTip="After each image, resize to 3840 px long edge (CPU). Export size only — not GPU resolution." />
+                    <ComboBox x:Name="UpscaleComboBox" Width="120" Height="40" HorizontalAlignment="Center" SelectedIndex="0"
+                              ItemContainerStyle="{StaticResource PointerOnlyComboBoxItemStyle}"
+                              ToolTipService.ToolTip="AI upscale (Real-ESRGAN) after each image: adds sharpness and detail up to the chosen long edge. Downloads a 64 MB model the first time.">
+                        <ComboBoxItem Content="Upscale: Off" Tag="0" />
+                        <ComboBoxItem Content="1080p" Tag="1920" />
+                        <ComboBoxItem Content="2K" Tag="2560" />
+                        <ComboBoxItem Content="4K" Tag="3840" />
+                    </ComboBox>
                 </StackPanel>
             </Grid>
         </Border>

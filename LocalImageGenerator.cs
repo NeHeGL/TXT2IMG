@@ -20,7 +20,8 @@ public interface IImageGenerator
         float strength = 0.45f,
         float? guidanceScaleOverride = null,
         int? inferenceStepsOverride = null,
-        int? batchSizeOverride = null);
+        int? batchSizeOverride = null,
+        bool lowMemory = false);
 }
 
 public class LocalImageGenerator : IImageGenerator
@@ -61,7 +62,8 @@ public class LocalImageGenerator : IImageGenerator
         float strength = 0.45f,
         float? guidanceScaleOverride = null,
         int? inferenceStepsOverride = null,
-        int? batchSizeOverride = null)
+        int? batchSizeOverride = null,
+        bool lowMemory = false)
     {
         if (!ModelDownloader.IsModelPresent(model))
         {
@@ -103,9 +105,7 @@ public class LocalImageGenerator : IImageGenerator
             // not seed+1. Always set Seed explicitly.
             var baseSeed = Random.Shared.Next(1, int.MaxValue);
 
-            var negative = string.IsNullOrEmpty(extraNegativePrompt)
-                ? BaseNegativePrompt
-                : $"{BaseNegativePrompt}, {extraNegativePrompt}";
+            var negative = StylePromptBuilder.ComposeNegative(BaseNegativePrompt, extraNegativePrompt);
             var scheduler = _pipeline!.DefaultSchedulerOptions with
             {
                 Width = widthOverride ?? model.SampleSize,
@@ -123,7 +123,12 @@ public class LocalImageGenerator : IImageGenerator
                 ValueTo = batchCount,
                 Prompt = prompt,
                 NegativePrompt = negative,
-                SchedulerOptions = scheduler
+                SchedulerOptions = scheduler,
+                // Same pixels, ~6 GB peak instead of ~14.6 GB at ~1 MP (measured); used by Native on <24 GB GPUs.
+                IsLowMemoryTextEncoderEnabled = lowMemory,
+                IsLowMemoryDecoderEnabled = lowMemory,
+                IsLowMemoryComputeEnabled = lowMemory,
+                IsAutoEncoderTileEnabled = lowMemory
             };
 
             if (baseImageBytes is not null)

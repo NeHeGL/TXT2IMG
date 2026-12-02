@@ -15,7 +15,9 @@ public static class GenerationProfile
     {
         Fast,
         Quality,
-        HighVram
+        HighVram,
+        /// <summary>Trained ~1 MP sizes (see <see cref="NativeSizes"/>), using the Quality/HighVram recipe.</summary>
+        Native
     }
 
     public static QualityTier ParseTier(string? qualityLabel)

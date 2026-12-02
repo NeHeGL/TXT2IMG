@@ -13,6 +13,14 @@ public static class StylePromptBuilder
     // work reliably.
     public const float FlatStyleGuidanceMultiplier = 1.6f;
 
+    private static readonly HashSet<string> PaperFrameStyles =
+        new(StringComparer.Ordinal) { "Paper Quilling", "Paper Cut Collage", "Kirigami" };
+    private const string PaperFrameSuffix =
+        ", framed inside a layered paper cut-out frame, handmade paper craft, visible paper edges, not a photograph";
+    private const string PaperFrameNegative = "photograph, photo, realistic, smooth gradient, 3d render";
+    // 1.35 x the 896 base guidance (3.0) is about 4.0, the value measured for these styles.
+    private const float PaperSceneGuidanceMultiplier = 1.35f;
+
     // Graphic Oil CFG bump — keeps the flat hard-shadow oil look vs DreamShaper's painterly default.
     public const float GraphicPosterGuidanceMultiplier = 1.7f;
 
@@ -21,7 +29,12 @@ public static class StylePromptBuilder
             @"\b(person|people|human|man|woman|men|women|girl|boy|child|children|baby|" +
             @"someone|somebody|character|portrait|selfie|face|fisherman|sailor|captain|" +
             @"pilot|driver|rider|couple|family|crowd|guy|lady|gentleman|" +
-            @"wizard|witch|knight|warrior|hero|heroine|princess|king|queen|fairy|fae|elf|nymph)\b",
+            @"wizard|witch|knight|warrior|hero|heroine|princess|king|queen|fairy|fae|elf|nymph|" +
+            @"friends?|kids?|students?|teenagers?|teens?|adults?|players?|dancers?|musicians?|singers?|" +
+            @"workers?|guests|customers|neighbou?rs|colleagues|parents?|mother|father|mom|dad|mum|" +
+            @"son|daughter|brothers?|sisters?|grandmother|grandfather|grandma|grandpa|teacher|doctor|nurse|chef|" +
+            @"soldiers?|farmer|cowboy|cowgirl|athletes?|swimmers?|runners?|dancer|monk|nun|bride|groom|" +
+            @"actor|actress|toddler|infant|boys|girls|ladies|gentlemen|humans|persons)\b",
             RegexOptions.IgnoreCase);
 
     // When the user asked for an object (e.g. "red boat"), Cartoon/Comic often invent a
@@ -59,28 +72,12 @@ public static class StylePromptBuilder
             ["Line Art"] = (
                 "line art drawing {prompt} . professional, sleek, modern, minimalist, graphic, line art, vector graphics",
                 "anime, photorealistic, 35mm film, deformed, glitch, blurry, noisy, off-center, deformed, cross-eyed, closed eyes, bad anatomy, ugly, disfigured, mutated, realism, realistic, impressionism, expressionism, oil, acrylic"),
-            // StyleSelectorXL base + anti-multi fence (live: sometimes two figures / split composition).
-            ["Low Poly"] = (
-                "low-poly style {prompt} . low-poly game art, polygon mesh, jagged, blocky, wireframe edges, " +
-                "centered composition, single subject, one composition",
-                "noisy, sloppy, messy, grainy, highly detailed, ultra textured, photo, " +
-                "split screen, diptych, side by side, two panels, collage, multi-panel, " +
-                "two subjects, multiple subjects, dual figure, twin, mirrored duplicate, comparison layout"),
             ["Origami"] = (
                 "origami style {prompt} . paper art, pleated paper, folded, origami art, pleats, cut and fold, centered composition",
                 "noisy, sloppy, messy, grainy, highly detailed, ultra textured, photo"),
             ["Cubist"] = (
                 "Cubist artwork {prompt} . Geometric shapes, abstract, innovative, revolutionary",
                 "anime, photorealistic, 35mm film, deformed, glitch, low contrast, noisy"),
-            // StyleSelectorXL base + anti-swarm fence (live: many copies of the subject in one panel).
-            // Dropped "characters and objects / game assets" — that phrase invites crowds and grids.
-            ["Minecraft"] = (
-                "Minecraft style {prompt} . Blocky, pixelated, vibrant colors, single subject, " +
-                "one character, centered composition, one composition",
-                "smooth, realistic, detailed, photorealistic, noise, blurry, deformed, " +
-                "crowd, many copies, multiple subjects, duplicate characters, clone army, " +
-                "grid of characters, sprite sheet, character select screen, wallpaper pattern, " +
-                "tiled repeats, herd, flock, swarm, split screen, diptych, collage, multi-panel"),
             // StyleSelectorXL base + subject fence (live "jungle": seamless tribal wallpaper, no scene).
             ["Tribal"] = (
                 "Tribal style {prompt} . Indigenous, ethnic, traditional patterns, bold, natural colors, " +
@@ -127,7 +124,183 @@ public static class StylePromptBuilder
                 "deformed, glitch, noisy, low contrast, anime, photorealistic"),
         };
 
+    // SDXL's text encoders read only ~77 tokens; anything later is ignored (measured: an appended "giant purple
+    // elephant" never appeared, and "car, automobile" in the tail of the negative did not remove the car). The
+    // subject goes first and styles add their words last, so on boats/cars the medium never registered.
+    // Medium locks fix that: a short medium LEAD goes at the front of the prompt, and a short PRIORITY negative goes
+    // in front of the base negative (see ComposeNegative). SceneMultiplier / PersonMultiplier raise guidance
+    // (0 = keep the style's own); photoreal faces blotch above ~CFG 2.5, these stylized looks do not.
+    private sealed record MediumLock(string Lead, string Negative, float SceneMultiplier,
+        float PersonMultiplier = 0f, string GroupLead = "", string Suffix = "");
+
+    public static bool PromptImpliesGroup(string prompt) =>
+        Regex.IsMatch(prompt,
+            @"\b(friends|people|family|crowd|group|men|women|kids|children|couple|students|teenagers|players|" +
+            @"dancers|musicians|everyone|two|three|four|five|six|several|many)\b",
+            RegexOptions.IgnoreCase);
+
+    private static readonly Dictionary<string, MediumLock> MediumLocks = new(StringComparer.Ordinal)
+    {
+        // Tuned one style at a time against the audit prompts (dev scratchpad: regress/).
+        ["Pixel Art"] = new(
+            "16-bit pixel art, everything is big chunky square pixels including animals and cars",
+            "photograph, bokeh, depth of field, smooth, realistic, anti-aliased, 3d render",
+            2.0f, 0f, "four 16-bit pixel art RPG characters standing together in a cafe, all four fully visible"),
+        ["Pointillism"] = new(
+            "pointillism painting made of tiny dots, Seurat, visible dots everywhere",
+            "smooth, photograph, realistic, digital art, gradient, brush strokes",
+            1.7f, 1.7f),
+        // Cubist: tested good with the tail suffix; keep exactly that.
+        ["Cubist"] = new("", "", 1.35f, 0f, "",
+            ", cubist painting by Picasso, fragmented geometric planes, multiple viewpoints at once, angular faceted shapes, flat colors, abstract, not a photograph"),
+        // Graphic Oil: SDXL painted people/scenes but left dogs, cars and groups smooth and photographic at any wording.
+        ["Graphic Oil"] = new(
+            "thick palette knife impasto oil painting, chunky paint daubs and visible knife strokes, simplified painterly shapes, canvas texture",
+            "photograph, smooth, glossy, realistic, detailed fur, digital art, airbrushed",
+            1.5f, 1.3f),
+        // Icon / Ink Wash locks (user: Ink Wash 101 and 202 both good, Icon 101 ok): medium first + priority negative.
+        ["Icon"] = new(
+            "flat vector icon on a plain white background, one single simple flat shape, no scene, no background details",
+            "photograph, realistic, scene, landscape, background, shading, texture, gradient, detailed fur",
+            1.6f, 1.5f),
+        ["Ink Wash"] = new(
+            "black ink brush drawing on white rice paper, monochrome black and grey ink only, fine brush line work and hatching, tiny red seal stamp",
+            "red, color, colorful, photograph, realistic",
+            1.5f, 1.4f),
+        // Paper Cut Collage: the paper-frame wording drew gold metal frames around the dog and left the car a photograph.
+        ["Paper Cut Collage"] = new(
+            "paper cut collage, everything is layered cut colored paper, no metal, no glass",
+            "photograph, realistic car, metal frame, gold frame, glossy, 3d render",
+            1.5f),
+        ["Zentangle"] = new(
+            "zentangle ink drawing, intricate black and white repeating patterns",
+            "photograph, realistic, color, blue, red, smooth shading",
+            1.5f, 1.5f),
+        // Line Art is also forced to grayscale in the app (like Black & White), so it can never have color.
+        ["Line Art"] = new(
+            "black ink line drawing on white paper, thin outlines only, no color",
+            "photograph, color, painted, shading, filled, realistic, 3d render",
+            1.5f, 1.35f),
+        // Kirigami: cars came out as toy-car photos; keep the paper-frame wording and lead with the medium.
+        ["Kirigami"] = new(
+            "kirigami, everything is cut and folded cream paper, no metal, no glass",
+            "metal, chrome, glass, realistic car, toy car, photograph",
+            1.6f),
+        // Stacked = many layers of paper on paper building depth (relief), not a flat cutout in a frame.
+        ["Stacked Papercut"] = new(
+            "layered paper art, many colorful flat paper sheets stacked on top of each other like a topographic map, each layer a different color, shadow between every layer, deep stepped relief",
+            "photograph, realistic, black and white, cream, single layer, smooth gradient, picture frame, shadow box, silhouette, folded paper",
+            1.5f, 1.35f),
+        // Shadow box = shadows: dark layered silhouettes, backlight, cast shadows, little color.
+        ["Papercut Shadow Box"] = new(
+            "shadow box of layered black paper silhouettes, backlit glow, deep cast shadows, dark",
+            "colorful, bright colors, vibrant, photograph, flat",
+            1.35f),
+        ["Silhouette"] = new(
+            "pure black silhouette on bright background, flat black shapes, no detail",
+            "photograph, realistic, color, gray shading, texture, red, chrome, reflections, headlights, glossy paint, car details",
+            1.7f, 1.35f),
+    };
+
+    /// <summary>
+    /// Builds the negative prompt. A style's priority negative (the part before "||" in <paramref name="extra"/>)
+    /// goes FIRST so it falls inside the text encoder's ~77-token window; the rest follows the base negative as before.
+    /// </summary>
+    public static string ComposeNegative(string baseNegative, string? extra)
+    {
+        if (string.IsNullOrWhiteSpace(extra)) return baseNegative;
+        var i = extra.IndexOf("||", StringComparison.Ordinal);
+        if (i < 0) return $"{baseNegative}, {extra}";
+        var priority = extra[..i].Trim().TrimEnd(',');
+        var rest = extra[(i + 2)..].Trim().TrimStart(',').Trim();
+        var head = priority.Length > 0 ? priority + ", " : "";
+        return rest.Length > 0 ? $"{head}{baseNegative}, {rest}" : $"{head}{baseNegative}";
+    }
+
+    // Styles where SDXL does best with the subject FIRST and a plain theme description after it ("{prompt}. {theme}").
+    // Leading with style words ("neon", "sleek stealth", "oil painting") made boats come out as cars or gallery walls;
+    // this exact form was tested on boats, cars, dogs, people and groups (dev scratchpad: regress/h2h).
+    private sealed record PlainTheme(string Text, float Mult, string Neg, string ObjText = "", float ObjMult = 0f,
+        string AnimalText = "", float AnimalMult = 0f);
+
+    private static readonly Regex AnimalWords = new(
+        @"(dog|dogs|puppy|puppies|cat|cats|kitten|kittens|horse|horses|bird|birds|fish|rabbit|bunny|fox|wolf|bear|lion|tiger|" +
+        @"elephant|monkey|cow|pig|sheep|goat|duck|owl|deer|retriever|animal|animals|pet|pets)", RegexOptions.IgnoreCase);
+
+    private static readonly Dictionary<string, PlainTheme> PlainThemes = new(StringComparer.Ordinal)
+    {
+        // Pixar-style animated characters. "Toy Story" pulled in Woody/Jessie lookalikes, so only "Pixar-style" is used; the
+        // priority negative (before "||") keeps most shop-sign lettering out.
+        ["3D Render"] = new("Pixar-style 3D animated movie still, cute stylized original characters, big expressive eyes on people and animals only, rounded toy-like shapes, soft glossy materials, soft studio lighting, clearly not realistic, not a photo, no text", 1.17f,
+            "text, letters, words, signs, logo, watermark||"),
+        ["Anime"] = new("Japanese anime style, 2D anime illustration, manga art, clean thin dark outlines, flat cel shading, big expressive anime eyes, painted anime sky and clouds, studio anime still, drawn not photographic", 1.17f, ""),
+        ["Black & White"] = new("black and white photograph, entirely grayscale with no color, sharp monochrome, rich contrast", 1f, ""),
+        // Cartoon = classic hand-painted 2D feature-animation look (chosen from three TV/Disney-like options). SDXL cannot do a
+        // flat TV cartoon; this storybook animation look is the closest it gets.
+        ["Cartoon"] = new("classic hand-painted 2D animated fairy-tale feature film style, smooth flowing ink lines, expressive charming characters, lush painted backgrounds, warm saturated colors, hand-drawn cel animation, not realistic, no text", 1.17f, "",
+            // No people (dog/car/boat): stronger cartoon-character push, still guidance 3.5 (4.2 gave blue shadow patches on dogs).
+            "classic hand-painted 2D animated feature film style, the subject drawn as a charming cartoon character with exaggerated cute proportions, big expressive eyes on animals, smooth flowing ink lines, flat painted colors, lush painted backgrounds, hand-drawn cel animation, not realistic, not a photo, no text", 1.17f),
+        // Comic: bright retro printed-comic look, no "superhero" (it drew Superman/Batman figures). The Ben-Day dots themselves are
+        // added after generation (ComicHalftoneFilter) because SDXL cannot draw a regular dot pattern. Guidance 3.5 (1.17 x 3.0).
+        ["Comic Book"] = new("classic 1960s printed comic book style, bold black ink outlines, flat primary colors, clearly visible large red and blue Ben-Day halftone dot pattern in the shading and skin, newsprint comic print, bright cheerful colors, natural skin tones and natural hair colors, drawn not photographed, no text", 1.17f,
+            "blue skin, blue faces, blue hair, text, letters||"),
+        // "book cover" wording made Klein print fake title lettering; the no-text clause keeps every engine clean.
+        ["Dark Fantasy"] = new("dark fantasy oil painting, medieval twilight wilderness, muted earth and charcoal tones, dramatic chiaroscuro, somber rich oil paint, the whole scene dark and moody lit by dim torchlight, no text, no letters, no title, no captions", 1f, ""),
+        // "high fantasy" alone left boats/dogs/cars unchanged; placing the subject in a medieval fantasy world carries every prompt.
+        ["Fantasy Art"] = new("medieval fantasy painting, a swords and sorcery fantasy world of castles, knights and magic, the subject placed inside a medieval fantasy setting, rich saturated painted colors, heroic and epic, detailed painted artwork, no text, no letters, no title", 1f, ""),
+        // Ink Wash on SDXL: better than the old recipe but still too photographic; Klein's black brush-and-hatching look is the target.
+        // Soft Oil on SDXL was smooth and photographic; visible blended strokes + canvas texture, guidance 3.5 (1.17 x 3.0).
+        ["Soft Oil"] = new("classical oil painting on canvas with soft blended visible brush strokes, canvas weave texture, impressionistic painterly softness, muted natural color harmony, not smooth digital art, not a photo", 1.17f, ""),
+        // Tribal on SDXL: boats and dogs came out plain; asking for patterns on the subject AND the background fixed it.
+        ["Tribal"] = new("tribal art style, bold geometric tribal patterns covering the subject and the background, triangles zigzags and diamonds, carved wood and woven textiles, earth tones red ochre black and cream, not a photo", 1.17f, ""),
+        // Oil Painting on SDXL: plain wording is fine for people and sunsets; every lock tried (guidance 4.5) went unstable (neon blobs, hearts, gallery walls).
+        ["Oil Painting"] = new("oil painting on canvas, thick visible brush strokes, painterly texture, classical fine art", 1f, ""),
+        ["Cyberpunk"] = new("cyberpunk style, neon-lit rainy night city, glowing magenta and cyan neon lights, dark atmosphere", 1f, ""),
+        ["Watercolor"] = new("watercolor painting, transparent washes of color bleeding together on white paper, loose wet brushwork", 1f, ""),
+        ["Futuristic"] = new("futuristic sci-fi, bright clean daylight, sleek white and gold high-tech design with smooth stealth curves, warm sunlight, glowing amber light rings and light strips, airy optimistic mood, polished white reflective floor, glass and white curved architecture, no night, no rain", 1f, ""),
+    };
+
+    // Styles that keep their normal recipe except for animal prompts (SDXL draws a realistic dog inside a stylized scene).
+    private static readonly Dictionary<string, (string Text, float Mult)> AnimalOnlyThemes = new(StringComparer.Ordinal)
+    {
+        ["Pop Art"] = ("pop art cartoon drawing of the dog, very thick black outlines, flat bright primary colors with no shading, halftone dots, comic book cartoon dog, not a photo, no text", 1.17f),
+    };
+
     public static (string Prompt, string ExtraNegative, float GuidanceScaleMultiplier) BuildPrompt(string prompt, string style)
+    {
+        if (AnimalOnlyThemes.TryGetValue(style, out var animalOnly) && !PromptImpliesPerson(prompt) && AnimalWords.IsMatch(prompt))
+            return ($"{prompt}. {animalOnly.Text}.", "", animalOnly.Mult);
+
+        if (PlainThemes.TryGetValue(style, out var theme))
+        {
+            // A color word ("red sailboat") leaks color into a monochrome look; drop it for Black & White.
+            var subject = style == "Black & White" ? StripColorWords(prompt) : prompt;
+            var noPeople = !PromptImpliesPerson(prompt);
+            var animal = theme.AnimalText.Length > 0 && noPeople && AnimalWords.IsMatch(prompt);
+            var objects = !animal && theme.ObjText.Length > 0 && noPeople;
+            var text = animal ? theme.AnimalText : objects ? theme.ObjText : theme.Text;
+            var plainMult = animal ? theme.AnimalMult : objects ? theme.ObjMult : theme.Mult;
+            return ($"{subject}. {text}.", theme.Neg, plainMult);
+        }
+
+        var (p, neg, mult) = BuildPromptCore(prompt, style);
+        if (MediumLocks.TryGetValue(style, out var lk))
+        {
+            var people = PromptImpliesPerson(prompt);
+            var lead = lk.Lead;
+            if (people && lk.GroupLead.Length > 0 && PromptImpliesGroup(prompt))
+                lead = lead.Length > 0 ? $"{lk.GroupLead}, {lead}" : lk.GroupLead;
+            if (lead.Length > 0) p = $"{lead}, {p}";
+            p += lk.Suffix;
+            if (lk.Negative.Length > 0)
+                neg = $"{lk.Negative}||{neg}";
+            var m = people ? lk.PersonMultiplier : lk.SceneMultiplier;
+            if (m > 0f) mult = m;
+        }
+        return (p, neg, mult);
+    }
+
+    private static (string Prompt, string ExtraNegative, float GuidanceScaleMultiplier) BuildPromptCore(string prompt, string style)
     {
         // No style suffix, no extra negative terms, no guidance bump — just the user's own
         // prompt against the model's base negative prompt and default guidance scale.
@@ -139,7 +312,34 @@ public static class StylePromptBuilder
         // StyleSelectorXL trials: exact JSON templates, {prompt} = user text, CFG unchanged.
         if (StyleSelectorXlTemplates.TryGetValue(style, out var xl))
         {
+            // Handmade-paper styles lost to the photo prior on scene prompts (sailboat, harbor: plain
+            // photos in most seeds). Measured fix: ask for a framed paper craft, push photo terms out,
+            // and for non-person prompts use a higher CFG (faces only blotch at high CFG).
+            if (PaperFrameStyles.Contains(style))
+            {
+                var people = PromptImpliesPerson(prompt);
+                return (
+                    xl.Template.Replace("{prompt}", prompt) + PaperFrameSuffix,
+                    $"{xl.Negative}, {PaperFrameNegative}",
+                    people ? 1f : PaperSceneGuidanceMultiplier);
+            }
             return (xl.Template.Replace("{prompt}", prompt), xl.Negative, 1f);
+        }
+
+        // Photorealistic: measured against DreamShaper XL Lightning (LCM). Keep guidance at the model's
+        // own 2.0-2.5 (multiplier 1) — at 3.0+ this model paints brown/white blobs on faces. Pores only
+        // when a person is implied; freckles are an optional trait the user asks for, never forced.
+        if (style == "Photorealistic")
+        {
+            var person = PromptImpliesPerson(prompt);
+            var photoPrompt =
+                $"photograph of {prompt}, shot on Canon EOS R5 85mm lens, natural light, " +
+                "shallow depth of field, RAW photo, film grain, sharp focus, real-world materials" +
+                (person ? ", natural skin texture, fine pores" : "");
+            var photoNegative =
+                "cartoon, anime, illustration, painting, CGI, 3d render, digital art, painterly" +
+                (person ? ", plastic skin, airbrushed, doll, moles, face paint, makeup smears" : "");
+            return (photoPrompt, photoNegative, 1f);
         }
 
         // The subject goes first: earlier tokens carry more weight in the text encoder, so
@@ -225,7 +425,7 @@ public static class StylePromptBuilder
                 "hands, fingers, clay hands, reaching hands",
                 FlatStyleGuidanceMultiplier),
 
-            // Classic D&D / RPG handbook painted art — not ArtStation previs (that's Concept Art).
+            // Classic D&D / RPG handbook painted art — not ArtStation previs.
             "Fantasy Art" => (
                 "classic Dungeons and Dragons fantasy book illustration of the subject, RPG handbook painted art, " +
                 "rich saturated fantasy colors, heroic fantasy scene, detailed painted fantasy illustration, " +
@@ -310,7 +510,9 @@ public static class StylePromptBuilder
                 "hull only, bow only, stern only, tight crop, zoomed in too close, " +
                 "cartoon, clipart, illustration, drawing, painting, anime, flat colors, vector art, " +
                 "heavy film grain, light leaks, scratches, vintage, old print, digital art, painterly",
-                FlatStyleGuidanceMultiplier),
+                // Multiplier 1 (CFG 2.5): the old 1.6x boost (~4.8) blew out contrast and posterized
+                // subjects (audit: dog = pure black/white blocks). The app grayscales the pixels anyway.
+                1f),
 
             // Yellowed aged film — not still-vivid red (live Vintage: bright red remains).
             "Vintage Photo" => (
@@ -320,40 +522,6 @@ public static class StylePromptBuilder
                 "cartoon, clipart, illustration, drawing, painting, anime, flat colors, vector art, digital, modern, " +
                 "vibrant saturated red, neon, HDR, high contrast",
                 1f),
-
-            // --- InsiderLLM guide recipes (New*) — A/B vs existing styles; DreamShaper XL Lightning, no LoRAs ---
-            "Concept Art" => (
-                "professional video game concept art keyframe, cinematic digital painting, artstation trending, " +
-                "epic production-design illustration, dramatic environmental lighting, atmospheric depth, " +
-                "painterly brushwork, film previsualization mood, full color key art throughout",
-                "photo, photorealistic, DSLR, snapshot, blurry, low quality, amateur, rough sketch, " +
-                "cartoon, comic book, graphic novel, manga, anime, cel-shaded, bold ink outlines, " +
-                "halftone, Ben-Day dots, screentone, vector logo, flat vector icon, pixel art, " +
-                "watercolor, oil on canvas, impasto, cheerful flat colors, cute cartoon, slice of life, " +
-                "playful exaggerated proportions, graphic novel panel, pop art, camping photo, " +
-                "dungeons and dragons handbook, D&D rulebook illustration, Larry Elmore, RPG book art",
-                2.0f),
-
-            // SDXL Art tip #11 "Fish" look — push hard toward colorful vector (not painterly mixed-media).
-            // https://stable-diffusion-art.com/sdxl-prompts/
-            "Colorful Vector" => (
-                "colorful vector illustration of the subject on a solid black background, " +
-                "flat vector art, adobe illustrator style, clean hard edges, bold saturated colors, " +
-                "vibrant neon color palette, epic full color mascot illustration, shutterstock vector, " +
-                "by Jason Benjamin",
-                "photo, photorealistic, realistic, DSLR, 3d render, CGI, painterly, digital painting, " +
-                "oil painting, watercolor, soft brush strokes, muted colors, pastel, grayscale, monochrome, " +
-                "desaturated, soft gradients, airbrushed, white background, plain white void, " +
-                "complex photographic lighting, film grain",
-                2.0f),
-
-            "Minimalist" => (
-                "minimalist vector illustration of the subject, flat design, clean lines, " +
-                "limited color palette of 5 colors, geometric shapes, simple composition, no gradients, " +
-                "adobe illustrator style",
-                "photorealistic, photo, 3d render, shadow, gradient, texture, complex, busy, noisy, " +
-                "detailed, organic shapes, painterly, watercolor, oil painting",
-                2.0f),
 
             // Ink Wash is not in StyleSelectorXL — local recipe (SD Art Chinese-painting tip).
             "Ink Wash" => (
@@ -430,23 +598,6 @@ public static class StylePromptBuilder
                 guidanceMultiplier);
         }
 
-        if (style == "Minimalist")
-        {
-            return (
-                $"{subjectLead}, {styleSuffix}, flat clean shapes throughout, clear consistent Minimalist look",
-                extraNegative,
-                guidanceMultiplier);
-        }
-
-        if (style == "Colorful Vector")
-        {
-            return (
-                $"{subjectLead}, {styleSuffix}, vivid saturated vector colors throughout, " +
-                "flat vector shapes, solid black background, clear consistent Colorful Vector look",
-                extraNegative,
-                guidanceMultiplier);
-        }
-
         // Pixel Art + people: the face/skin stayed smooth while only the scenery pixelated (live).
         // Naming the subject's own pixels is what pulls the portrait prior into the medium.
         if (style == "Pixel Art")
@@ -487,17 +638,6 @@ public static class StylePromptBuilder
                 $"{subjectLead}, {styleSuffix}, " +
                 "Dungeons and Dragons rulebook illustration throughout, painted heroic fantasy on subject and scene, " +
                 "classic RPG handbook art mood, clear consistent Fantasy Art look, not concept art keyframe, not artstation previs",
-                extraNegative,
-                guidanceMultiplier);
-        }
-
-        if (style == "Concept Art")
-        {
-            return (
-                $"{subjectLead}, {styleSuffix}, " +
-                "cinematic concept keyframe throughout, polished digital painting on subject and full environment, " +
-                "production-design artstation mood, film previs lighting, no comic ink halftone or cartoon outlines, " +
-                "clear consistent Concept Art look, not photograph, not graphic novel, not D&D rulebook illustration",
                 extraNegative,
                 guidanceMultiplier);
         }

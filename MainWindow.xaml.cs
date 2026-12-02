@@ -45,8 +45,6 @@ public sealed partial class MainWindow : Window
         "Cartoon",
         "Claymation",
         "Comic Book",
-        "Colorful Vector",
-        "Concept Art",
         "Cubist",
         "Cyberpunk",
         "Dark Fantasy",
@@ -59,14 +57,12 @@ public sealed partial class MainWindow : Window
         "Ink Wash",
         "Kirigami",
         "Line Art",
-        "Low Poly",
-        "Minecraft",
-        "Minimalist",
         "Oil Painting",
         "Origami",
         "Paper Cut Collage",
         "Paper Quilling",
         "Papercut Shadow Box",
+        "Photorealistic",
         "Pixel Art",
         "Pointillism",
         "Pop Art",
@@ -92,10 +88,10 @@ public sealed partial class MainWindow : Window
         _gpuCapabilities = GpuCapabilitiesProbe.Detect();
         InitializeResolutionOptions();
         ToolTipService.SetToolTip(ResolutionComboBox, _gpuCapabilities.SupportsExtendedLightningSteps
-            ? "768 or 896 (long edge). 896 is the GPU cap; up to 44 Lightning steps at 896."
+            ? "768 or 896 (long edge), or Native (~1 MP, the sizes SDXL was trained on). Up to 44 Lightning steps at 896."
             : _gpuCapabilities.SupportsHighVramQuality
-                ? "768 or 896 (long edge). 896 is the GPU cap; this GPU uses a stronger denoise recipe at 896."
-                : "768 or 896 (long edge). 896 is the highest safe GPU resolution on this card.");
+                ? "768 or 896 (long edge), or Native (~1 MP, the sizes SDXL was trained on). This GPU uses a stronger denoise recipe at 896."
+                : "768 or 896 (long edge), or Native (~1 MP, the sizes SDXL was trained on; low-memory mode is used automatically on this card).");
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1160, 1090));
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
 
@@ -415,13 +411,15 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private bool Upscale4K => Upscale4KCheckBox.IsChecked == true;
+    private int UpscaleTargetLongEdge =>
+        UpscaleComboBox.SelectedItem is ComboBoxItem { Tag: string tag } && int.TryParse(tag, out var edge) ? edge : 0;
 
     private void InitializeResolutionOptions()
     {
         ResolutionComboBox.Items.Clear();
         ResolutionComboBox.Items.Add(new ComboBoxItem { Content = "768", Tag = GenerationProfile.QualityTier.Fast });
         ResolutionComboBox.Items.Add(new ComboBoxItem { Content = "896", Tag = GenerationProfile.QualityTier.Quality });
+        ResolutionComboBox.Items.Add(new ComboBoxItem { Content = "Native", Tag = GenerationProfile.QualityTier.Native });
 
         ResolutionComboBox.SelectedIndex = 0;
     }
@@ -491,12 +489,18 @@ public sealed partial class MainWindow : Window
                         return;
                     }
 
-                    if (style == "Black & White")
+                    if (style is "Black & White" or "Film Noir" or "Zentangle")
                         bytes = await PngGrayscale.ConvertAsync(bytes);
+                    if (style == "Pixel Art")
+                        bytes = await PngPixelate.ConvertAsync(bytes);
+                    if (style == "Comic Book")
+                        bytes = await PngHalftone.ConvertAsync(bytes);
+                    if (style == "Line Art")
+                        bytes = await PngLineArt.ConvertAsync(bytes);
 
                     Results[index].NativeGenerationBytes = bytes;
-                    if (Upscale4K)
-                        bytes = await ImageUpscale.UpscaleTo4KLongEdgeAsync(bytes);
+                    if (UpscaleTargetLongEdge > 0)
+                        bytes = await ImageUpscale.UpscaleAsync(bytes, UpscaleTargetLongEdge, statusCallback, pixelArt: style == "Pixel Art");
 
                     Results[index].GenerationFailed = false;
                     Results[index].Bytes = bytes;
@@ -522,7 +526,8 @@ public sealed partial class MainWindow : Window
                 plan.Model, plan.FullPrompt, baseImageBytes: null, statusCallback, imageCallback,
                 plan.ExtraNegative, plan.Width, plan.Height, progressFillCallback,
                 guidanceScaleOverride: plan.GuidanceScaleOverride,
-                inferenceStepsOverride: plan.InferenceSteps);
+                inferenceStepsOverride: plan.InferenceSteps,
+                lowMemory: plan.LowMemory);
         }
         catch (Exception ex)
         {
@@ -587,7 +592,8 @@ public sealed partial class MainWindow : Window
                 strength: GenerationProfile.VaryStrength,
                 guidanceScaleOverride: plan.GuidanceScaleOverride,
                 inferenceStepsOverride: varySteps,
-                batchSizeOverride: 1);
+                batchSizeOverride: 1,
+                lowMemory: plan.LowMemory);
 
             if (images.Count == 0 || images[0] is not { } varied)
             {
@@ -601,12 +607,18 @@ public sealed partial class MainWindow : Window
                 return;
             }
 
-            if (style == "Black & White")
+            if (style is "Black & White" or "Film Noir" or "Zentangle")
                 varied = await PngGrayscale.ConvertAsync(varied);
+            if (style == "Pixel Art")
+                varied = await PngPixelate.ConvertAsync(varied);
+            if (style == "Comic Book")
+                varied = await PngHalftone.ConvertAsync(varied);
+            if (style == "Line Art")
+                varied = await PngLineArt.ConvertAsync(varied);
 
             item.NativeGenerationBytes = varied;
-            if (Upscale4K)
-                varied = await ImageUpscale.UpscaleTo4KLongEdgeAsync(varied);
+            if (UpscaleTargetLongEdge > 0)
+                varied = await ImageUpscale.UpscaleAsync(varied, UpscaleTargetLongEdge, statusCallback, pixelArt: style == "Pixel Art");
 
             item.Bytes = varied;
             item.RawPrompt = prompt;
@@ -639,7 +651,8 @@ public sealed partial class MainWindow : Window
         int Width,
         int Height,
         int InferenceSteps,
-        float? GuidanceScaleOverride);
+        float? GuidanceScaleOverride,
+        bool LowMemory = false);
 
     private GenerationPlan BuildGenerationPlan(string userPrompt, string style, string? aspectChoiceOverride = null)
     {
@@ -648,17 +661,26 @@ public sealed partial class MainWindow : Window
         var (fullPrompt, extraNegative, guidanceMultiplier) = BuildPrompt(userPrompt, style);
 
         var model = ModelCatalog.DreamShaperXLLightning;
-        var tier = GenerationProfile.ResolveEffectiveTier(SelectedQualityTier, _gpuCapabilities.SupportsHighVramQuality);
+        var selectedTier = SelectedQualityTier;
+        var isNative = selectedTier == GenerationProfile.QualityTier.Native;
+        // Native reuses the existing 896 recipe (steps / guidance) so every style behaves as it already does;
+        // only the canvas size changes.
+        var tier = GenerationProfile.ResolveEffectiveTier(
+            isNative ? GenerationProfile.QualityTier.Quality : selectedTier,
+            _gpuCapabilities.SupportsHighVramQuality);
         var baseGuidance = GenerationProfile.GetBaseGuidance(model, tier);
         var guidanceScaleOverride = guidanceMultiplier == 1f ? (float?)null : baseGuidance * guidanceMultiplier;
         var sampleSize = GenerationProfile.GetSampleSize(model, tier);
-        var (width, height) = ComputeDimensions(sampleSize, aspectChoice);
+        var (width, height) = isNative
+            ? NativeSizes.Get(aspectChoice)
+            : ComputeDimensions(sampleSize, aspectChoice);
+        var lowMemory = isNative && NativeSizes.NeedsLowMemory(_gpuCapabilities.DedicatedVideoMemoryGigabytes);
 
         var baseSteps = GenerationProfile.GetBaseSteps(model, tier);
         var inferenceSteps = GenerationProfile.ComputeInferenceSteps(
             baseSteps, aspectChoice, style, _gpuCapabilities.SupportsExtendedLightningSteps, tier);
 
-        return new GenerationPlan(model, fullPrompt, extraNegative, width, height, inferenceSteps, guidanceScaleOverride);
+        return new GenerationPlan(model, fullPrompt, extraNegative, width, height, inferenceSteps, guidanceScaleOverride, lowMemory);
     }
 
     private void SetControlsEnabled(bool enabled)
@@ -666,7 +688,7 @@ public sealed partial class MainWindow : Window
         StyleComboBox.IsEnabled = enabled;
         AspectComboBox.IsEnabled = enabled;
         ResolutionComboBox.IsEnabled = enabled;
-        Upscale4KCheckBox.IsEnabled = enabled;
+        UpscaleComboBox.IsEnabled = enabled;
         CopyButton.IsEnabled = enabled;
         SaveButton.IsEnabled = enabled;
         VaryButton.IsEnabled = enabled && CurrentImageBytes is not null;
@@ -894,21 +916,17 @@ public sealed partial class MainWindow : Window
             "Claymation" => "Stop-motion clay — sculpted texture, no stray hands",
             "Fantasy Art" => "D&D rulebook style — painted heroic fantasy, RPG handbook art",
             "Dark Fantasy" => "Dark medieval fantasy — muted tones, epic mood",
+            "Photorealistic" => "Real photograph — natural light, true skin texture and pores, no painted look",
             "Pixel Art" => "16-bit RPG pixel art — clean hard pixels, limited palette",
             "3D Render" => "Pixar/Blender CGI — smooth natural studio lighting",
             "Futuristic" => "Clean sci-fi — chrome, blue-white light, sleek tech (not neon cyberpunk)",
             "Black & White" => "Sharp monochrome photo — full subject in scene, rich grayscale",
             "Vintage Photo" => "Yellowed film — grain, scratches, light leaks",
-            "Concept Art" => "Film/game concept keyframe — cinematic digital painting, not comic",
             "Cyberpunk" => "Neon night city — rain, holograms, magenta/cyan dystopia",
-            "Colorful Vector" => "Flat colorful vector — black background, bold saturated colors",
-            "Minimalist" => "Flat vector minimalist — 5 colors, no gradients",
             "Cubist" => "Cubist — geometric facets, abstract planes, fragmented form",
             "Ink Wash" => "Chinese ink wash / sumi-e — soft washes, brush calligraphy",
             "Kirigami" => "Kirigami — cut-and-fold paper, 3D Japanese precision",
             "Line Art" => "Line art — sleek minimalist vector outlines",
-            "Low Poly" => "Low poly — blocky game-art meshes, hard edges",
-            "Minecraft" => "Minecraft — blocky pixel voxels, vibrant game look",
             "Film Noir" => "Film noir — high-contrast mono, 1940s dramatic shadows",
             "Impressionist" => "Impressionist — loose brushwork, light over form",
             "Pointillism" => "Pointillism — image built from tiny dots of color",
