@@ -21,10 +21,10 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 ## Features
 
 - **Local generation** — prompts and images stay on your PC; the only network use is the one-time model download on first use
-- **Model picker** — FLUX.2 Klein or Z-Image Turbo; each downloads on first selection, and any or all can be installed (see [Models](#models))
-- **53 style presets** — alphabetized in the dropdown, each with a live description, worded and tested for each model (see [Styles](#styles))
+- **FLUX.2 Klein 4B** — one Apache-2.0 model that downloads on first use, with no sign-in or agreement (see [Models](#models))
+- **53 style presets** — alphabetized in the dropdown, each with a live description, worded and tested (see [Styles](#styles))
 - **Aspect ratio picker** — Square, Landscape/Portrait 16:9, Landscape/Portrait 4:3 (defaults to Landscape 16:9)
-- **Resolution** — long edge of **1024**, **1536** or **2048 (2K)**; Klein offers all three, Z-Image stops at **1536** because it starts drawing a second copy of the subject at 2K (measured: 4 in 60 at 2048×1152, 0 in 60 at 1536×864); both fit a 16 GB card
+- **Resolution** — real display sizes: **240p, 480p, 720p, 1080p** and **2K**, shown only when the picture stays within the clean native range (about 3.7 megapixels), so 2K appears for 16:9 and 9:16 but not for square or 4:3; larger sizes come from Upscale. The largest sizes were tested with the card limited to 12, 16 and 24 GB of free memory as well as the full 32 GB
 - **AI upscale** — optional **1080p / 2K / 4K / 8K** long edge, done one image at a time after all five are drawn (one progress bar), using Real-ESRGAN x4plus (BSD-3-Clause) on your GPU; sharper edges, hair and fabric, with fine texture added back; the 64 MB model downloads once on first use
 - **Generates 5 variations per prompt** so you can pick the best result in one pass
 - **"New Variation" button** — image-to-image tweak of the selected result (same prompt/layout, new details)
@@ -36,8 +36,8 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 ## Usage
 
 1. Type a prompt and press Enter (or click **Generate**)
-2. Pick a **Model**, a **Style** and an **Aspect Ratio** — the panel next to the results describes the selected style
-3. Pick **Resolution** (1024, 1536 or 2048; Z-Image stops at 1536) and optionally **Upscale** (1080p / 2K / 4K / 8K) for export size
+2. Pick a **Style** and an **Aspect Ratio** — the panel next to the results describes the selected style
+3. Pick **Resolution** (default 1080p) and optionally **Upscale** (1080p / 2K / 4K / 8K) for export size
 4. Click any of the 5 results to preview it; use **"New Variation"** on a keeper for another take
 5. **Copy to Clipboard** or **Save as PNG**
 
@@ -57,18 +57,17 @@ The style presets are the heart of this app. Each style is a short, plain-langua
 
 ## Models
 
-Two open models run locally through [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (Vulkan), picked from the **Model** dropdown. Each downloads the first time you use it into `%LocalAppData%\TXT2IMG\Engines\`; any or all can be installed.
+One open model runs locally through [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (Vulkan): **FLUX.2 Klein 4B** (4 steps, sharp, strong prompt following). It downloads the first time you generate into `%LocalAppData%\TXT2IMG\Engines\`, about 7 GB, with no account, login or agreement. Cards under 10 GB of VRAM get the 4-bit file.
 
-- **FLUX.2 Klein** (4B) — fast (4 steps), sharp, a strong all-rounder.
-- **Z-Image Turbo** — natural people and realistic photos (9 steps).
+Everything the app downloads is unrestricted: Klein 4B (Apache-2.0), the Qwen3-4B text encoder (Apache-2.0), stable-diffusion.cpp (MIT) and the Real-ESRGAN upscaler (BSD-3-Clause). Models with a non-commercial license, a gated download or a sign-in step were left out on purpose.
 
-Both are Apache-2.0 and share one text encoder, so a second model only adds its own file. Measured on an RTX 5090 with the video memory capped to a 16 GB card: Klein draws 1024² in about 5 seconds and 2048² in 12 seconds using 5 to 8 GB; Z-Image takes about twice as long and 7 to 10 GB. Nothing spills into system RAM.
+Measured on an RTX 5090: 1080p takes about 7 seconds an image, 2K about 10, using about 7 GB of video memory at the largest clean size. The largest clean sizes ran at the same speed with the card limited to 24, 16 and 12 GB of free memory, and nothing spilled into system RAM.
 
 ---
 
 ## Design notes
 
-- **Native size tops out at 2048 (2K) for Klein and 1536 for Z-Image.** Klein draws clean pictures up to about 4 megapixels and smears faces past about 7. Z-Image keeps sharp faces but starts duplicating the subject at 2K (a second puppy in 4 of 60 wide frames), so it stops at 1536. Bigger pictures therefore come from **Upscale**, not from drawing that large.
+- **Native size is limited by total pixels, about 3.7 MP.** Tested on four prompt types (animal, portrait, scene, group) at three aspect ratios: up to 3.7 MP (1920², 2560×1408, 1408×2560) every image was clean; at 6.5 MP (2560²) hair and faces soften; at 8.3 MP (3840×2176) everything smears and a subject can double. The picker therefore offers only sizes inside that budget for the chosen aspect ratio, and **Upscale** produces 2K, 4K and 8K.
 - **One engine process per image.** The image model loads, draws, and exits, so the GPU is free for the upscaler and nothing stays in memory between clicks.
 - **The look is part of the pixels for some styles.** Black & White, Film Noir, Zentangle, Pencil Sketch and Scratchboard are converted to true grayscale, Blueprint keeps everything blue and white, Pixel Art gets a real pixel grid, Comic Book gets Ben-Day halftone dots, and Line Art is reduced to outlines, because prompts alone do not enforce those looks.
 - **Single centered Preview** — generation is text + style; **"New Variation"** is a separate, targeted image-to-image pass on a finished result.
@@ -77,9 +76,9 @@ Both are Apache-2.0 and share one text encoder, so a second model only adds its 
 
 ## What's new (unreleased)
 
-- **New engines.** SDXL / DreamShaper and OnnxStack are removed. The app now runs **FLUX.2 Klein** and **Z-Image Turbo** through stable-diffusion.cpp, chosen from a **Model** dropdown, each downloaded on first use.
-- **2K native.** Resolution is now 1024 / 1536 / 2048; 4K is an upscale.
-- **Style set re-tested per model.** Styles that could not be made consistent were cut (Low Poly, Concept Art, Colorful Vector, Minimalist, Minecraft); the rest were reworded and checked on both models.
+- **New engine.** SDXL / DreamShaper and OnnxStack are removed. The app now runs **FLUX.2 Klein 4B** through stable-diffusion.cpp, downloaded on first use. Z-Image Turbo was tried and dropped because its VAE comes from a model with a non-commercial license.
+- **Resolution picker uses real display sizes** (240p to 2K), limited by a measured pixel budget; 4K and 8K come from Upscale. People prompts get a small per-image variation hint so the five results differ more.
+- **Style set re-tested.** Styles that could not be made consistent were cut (Low Poly, Concept Art, Colorful Vector, Minimalist, Minecraft); the rest were reworded and checked on Klein.
 - **Finishing steps** for Black & White, Film Noir, Zentangle, Pencil Sketch, Scratchboard (grayscale), Blueprint (blue and white only), Pixel Art (real pixel grid), Comic Book (halftone dots) and Line Art (outlines only).
 - **Upscaler** rebuilt around Real-ESRGAN with texture add-back instead of a plain resize.
 
@@ -147,7 +146,7 @@ It targets `net8.0-windows10.0.19041.0` with WinUI 3.
 
 - [Program.cs](Program.cs) / [App.xaml](App.xaml) / [App.xaml.cs](App.xaml.cs) — application entry point and Windows App SDK bootstrap
 - [MainWindow.xaml](MainWindow.xaml) / [MainWindow.xaml.cs](MainWindow.xaml.cs) — main UI and generation flow
-- [Engines.cs](Engines.cs) — the model catalog (Klein, Z-Image), file URLs and sizes
+- [Engines.cs](Engines.cs) — the model catalog, file URLs, sizes and the native pixel budget
 - [EngineStore.cs](EngineStore.cs) — first-use download (resumable, size-checked) of the runtime, text encoder and model
 - [SdCppGenerator.cs](SdCppGenerator.cs) — runs stable-diffusion.cpp, one process per image (txt2img and img2img variation)
 - [EngineStyles.cs](EngineStyles.cs) — per-style wording for each model
@@ -168,10 +167,9 @@ It targets `net8.0-windows10.0.19041.0` with WinUI 3.
 
 ## Credits
 
-Both models and the runtime are open source and credited under [Models](#models). Style wording was developed and tested here, one prompt at a time, against both models.
+The model and the runtime are open source and credited under [Models](#models). Style wording was developed and tested here, one prompt at a time, against the model.
 
 - [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Black Forest Labs, Apache-2.0) and the [GGUF conversion](https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF).
-- [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (Tongyi-MAI, Apache-2.0) and the [GGUF conversion](https://huggingface.co/leejet/Z-Image-Turbo-GGUF).
 - [Qwen3-4B](https://huggingface.co/unsloth/Qwen3-4B-GGUF) text encoder (Apache-2.0).
-- [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) runs both models.
+- [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) runs the model.
 - [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) x4plus (BSD-3-Clause) for the upscale.

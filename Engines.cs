@@ -4,8 +4,8 @@ namespace TXT2IMG;
 public sealed record EngineFile(string RelativePath, string Url, long Bytes);
 
 /// <summary>
-/// A text-to-image model the app can run through stable-diffusion.cpp. Both engines share the Qwen3-4B text
-/// encoder and the sd.cpp runtime, so choosing a second engine only downloads its own model and VAE.
+/// A text-to-image model the app can run through stable-diffusion.cpp. Engines share the Qwen3-4B text
+/// encoder and the sd.cpp runtime, so adding a second engine only downloads its own model and VAE.
 /// <see cref="Model"/> is the 8-bit file; <see cref="SmallModel"/> is the 4-bit file used on cards under
 /// <see cref="Engines.SmallModelBelowGigabytes"/> GB (measured: visually the same, about a third less VRAM).
 /// </summary>
@@ -18,7 +18,7 @@ public sealed record EngineDefinition(
     EngineFile Model,
     EngineFile SmallModel,
     EngineFile Vae,
-    int MaxNativeLongEdge);
+    long MaxNativePixels);
 
 public static class Engines
 {
@@ -33,7 +33,7 @@ public static class Engines
         $"https://github.com/leejet/stable-diffusion.cpp/releases/download/{RuntimeVersion}/sd-master-f93d45b-bin-win-vulkan-x64.zip",
         31_139_756);
 
-    // Qwen3-4B (Apache-2.0) is the text encoder for both models.
+    // Qwen3-4B (Apache-2.0) is the text encoder.
     public static readonly EngineFile TextEncoder = new(
         "shared/Qwen3-4B-Q4_K_M.gguf",
         "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf",
@@ -51,26 +51,14 @@ public static class Engines
             "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/main/flux-2-klein-4b-Q4_0.gguf", 2_460_378_560),
         Vae: new("klein/vae.safetensors",
             "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/resolve/main/vae/diffusion_pytorch_model.safetensors", 168_120_878),
-        // Clean up to about 4 MP (2048x2048); faces smear from about 7 MP.
-        MaxNativeLongEdge: 2048);
+        // Native quality is limited by total pixels, not by the long edge. Measured with 4 prompts x 3 seeds per shape
+        // (puppy, portrait, storm scene, group of four): up to 3.7 MP (1920x1920, 2560x1408, 1408x2560) every image was clean;
+        // 2560x2560 (6.5 MP) softened hair and faces; 3840x2176 (8.3 MP) smeared everything and drew a two-headed puppy; a 3840x3840
+        // square took 13 minutes. Peak VRAM at 3.7 MP is about 7 GB over idle, and 12, 16, 24 and 32 GB cards ran it at the same
+        // speed (no spill into system RAM). Bigger pictures come from the Upscale picker.
+        MaxNativePixels: 3_750_000);
 
-    public static readonly EngineDefinition ZImage = new(
-        Id: "zimage",
-        DisplayName: "Z-Image Turbo",
-        Blurb: "Realistic photos and natural people",
-        Steps: 9,
-        Guidance: 1.0f,
-        Model: new("zimage/z_image_turbo-Q8_0.gguf",
-            "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/main/z_image_turbo-Q8_0.gguf", 6_577_440_704),
-        SmallModel: new("zimage/z_image_turbo-Q4_K.gguf",
-            "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/main/z_image_turbo-Q4_K.gguf", 3_864_250_304),
-        Vae: new("zimage/vae.safetensors",
-            "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/resolve/main/vae/diffusion_pytorch_model.safetensors", 167_666_902),
-        // Measured on "a golden retriever puppy sitting on a wooden porch", 60 seeds per size: 1024x576 and
-        // 1536x864 never drew a second dog, 2048x1152 did 4 times in 60. Bigger pictures come from the upscaler.
-        MaxNativeLongEdge: 1536);
-
-    public static readonly EngineDefinition[] All = [Klein, ZImage];
+    public static readonly EngineDefinition[] All = [Klein];
 
     public static EngineDefinition ById(string? id) => All.FirstOrDefault(e => e.Id == id) ?? Klein;
 }

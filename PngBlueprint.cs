@@ -4,7 +4,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 
 namespace TXT2IMG;
 
-// Blueprint is white lines on blue paper. Z-Image still draws animals as full-color photographs on that paper
+// Blueprint is white lines on blue paper. Models still draw animals as full-color photographs on that paper
 // (an orange fox on a blue drawing), and no wording stops it. This recolors every pixel that is not blue or white
 // into the blue-to-white range by its brightness, so the animal becomes a cyanotype-style figure and the whole
 // picture stays blue and white. Blue pixels (the paper, the lines) are left exactly as drawn.

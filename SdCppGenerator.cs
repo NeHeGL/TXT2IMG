@@ -23,7 +23,7 @@ public interface IImageGenerator
 }
 
 /// <summary>
-/// Runs Klein / Z-Image through stable-diffusion.cpp (Vulkan). One sd-cli process per image: the model loads, draws
+/// Runs Klein through stable-diffusion.cpp (Vulkan). One sd-cli process per image: the model loads, draws
 /// one picture and exits, so the GPU is free again for the upscaler and nothing stays resident between clicks.
 /// A click makes <see cref="BatchSize"/> images with different seeds; <c>onImage</c> is awaited after each one, so
 /// finishing steps (filters, upscale) run one image at a time and never overlap the next draw on the GPU.

@@ -125,7 +125,7 @@ public sealed partial class MainWindow : Window
 
     // Finishing steps that prompts alone cannot enforce (see README, Design notes): the look is applied to the
     // pixels. Black & White, Film Noir, Zentangle, Pencil Sketch and Scratchboard are true grayscale; Blueprint
-    // keeps everything blue and white (Z-Image draws animals in full color otherwise).
+    // keeps everything blue and white (the model draws animals in full color otherwise).
     private static async Task<byte[]> ApplyFinishingStepAsync(string style, byte[] bytes)
     {
         switch (style)
@@ -443,7 +443,7 @@ public sealed partial class MainWindow : Window
         ModelComboBox?.SelectedItem is ComboBoxItem { Tag: string id } ? Engines.ById(id) : Engines.Klein;
 
     // Long edge, in pixels, of the picture the model draws. Each engine has its own clean limit
-    // (EngineDefinition.MaxNativeLongEdge); larger pictures come from the Upscale picker, not from drawing that
+    // (EngineDefinition.MaxNativePixels); larger pictures come from the Upscale picker, not from drawing that
     // large (it smears and duplicates subjects).
     private int SelectedLongEdge =>
         ResolutionComboBox.SelectedItem is ComboBoxItem { Tag: int edge } ? edge : 1024;
@@ -475,6 +475,12 @@ public sealed partial class MainWindow : Window
         RefreshHeaderSecondLine();
     }
 
+    // Real display sizes, long edge in pixels (a 4K monitor is 3840 wide, not 4096).
+    private static readonly (string Label, int Edge)[] ResolutionSteps =
+    {
+        ("240p", 426), ("480p", 854), ("720p", 1280), ("1080p", 1920), ("2K", 2560), ("4K", 3840),
+    };
+
     private void InitializeResolutionOptions()
     {
         RefreshResolutionOptions();
@@ -483,22 +489,31 @@ public sealed partial class MainWindow : Window
     // The picker lists only sizes the chosen engine draws cleanly; the pick is kept when it is still offered.
     private void RefreshResolutionOptions()
     {
-        if (ResolutionComboBox is null)
+        if (ResolutionComboBox is null || AspectComboBox is null)
             return;
 
+        // A size is offered only when the picture it makes (for the chosen aspect ratio) stays inside the engine's
+        // pixel budget, so 2K appears for 16:9 but not for a square, and 4K only comes from Upscale.
         var previous = SelectedLongEdge;
-        var limit = SelectedEngine.MaxNativeLongEdge;
+        var aspect = GetSelectedAspectLabel();
+        var budget = SelectedEngine.MaxNativePixels;
         ResolutionComboBox.Items.Clear();
-        foreach (var edge in new[] { 1024, 1536, 2048 }.Where(e => e <= limit))
+        foreach (var (label, edge) in ResolutionSteps.Where(r =>
+        {
+            var (w, h) = ComputeDimensions(r.Edge, aspect);
+            return (long)w * h <= budget;
+        }))
         {
             ResolutionComboBox.Items.Add(new ComboBoxItem
             {
-                Content = edge == 2048 ? $"{edge} (2K)" : edge.ToString(),
+                Content = label,
                 Tag = edge,
             });
         }
 
         var keep = ResolutionComboBox.Items.Cast<ComboBoxItem>().ToList().FindIndex(i => (int)i.Tag == previous);
+        if (keep < 0)
+            keep = ResolutionComboBox.Items.Cast<ComboBoxItem>().ToList().FindIndex(i => (int)i.Tag == 1920);
         ResolutionComboBox.SelectedIndex = keep >= 0 ? keep : 0;
     }
 
@@ -747,7 +762,11 @@ public sealed partial class MainWindow : Window
         var aspectChoice = aspectChoiceOverride
             ?? ((ComboBoxItem)AspectComboBox.SelectedItem).Content?.ToString() ?? "Square";
         var engine = SelectedEngine;
-        var (width, height) = ComputeDimensions(SelectedLongEdge, aspectChoice);
+        var edge = SelectedLongEdge;
+        var (width, height) = ComputeDimensions(edge, aspectChoice);
+        // A New Variation can carry another aspect ratio than the picker shows: keep it inside the pixel budget.
+        while ((long)width * height > engine.MaxNativePixels && edge > 256)
+            (width, height) = ComputeDimensions(edge -= 64, aspectChoice);
         return new GenerationPlan(engine, EngineStyles.Build(engine.Id, userPrompt, style), width, height);
     }
 
@@ -1076,6 +1095,7 @@ public sealed partial class MainWindow : Window
 
     private void AspectComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        RefreshResolutionOptions();
         _aspectLayoutPass = 0;
         var previewIndex = _currentPreviewIndex;
         DispatcherQueue.TryEnqueue(RefreshAspectDependentLayout);
