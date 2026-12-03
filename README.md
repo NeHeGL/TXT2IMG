@@ -22,7 +22,7 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 
 - **Local generation** — prompts and images stay on your PC; the only network use is the one-time model download on first use
 - **FLUX.2 Klein 4B** — one Apache-2.0 model that downloads on first use, with no sign-in or agreement (see [Models](#models))
-- **53 style presets** — alphabetized in the dropdown, each with a live description, worded and tested (see [Styles](#styles))
+- **52 style presets** — alphabetized in the dropdown, each with a live description, worded and tested (see [Styles](#styles))
 - **Aspect ratio picker** — Square, Landscape/Portrait 16:9, Landscape/Portrait 4:3 (defaults to Landscape 16:9)
 - **Resolution** — real display sizes: **240p, 480p, 720p, 1080p** and **2K**, shown only when the picture stays within the clean native range (about 3.7 megapixels), so 2K appears for 16:9 and 9:16 but not for square or 4:3; larger sizes come from Upscale. The largest sizes were tested with the card limited to 12, 16 and 24 GB of free memory as well as the full 32 GB. Cards under 10 GB (4-bit model) stop at 1080p, because with 8 GB free anything larger spilled into system RAM and took about 200 s instead of 9 s
 - **AI upscale** — optional **1080p / 2K / 4K / 8K** long edge, done one image at a time after all five are drawn (one progress bar), using Real-ESRGAN x4plus (BSD-3-Clause) on your GPU; sharper edges, hair and fabric, with fine texture added back; the 64 MB model downloads once on first use
