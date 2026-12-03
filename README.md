@@ -22,7 +22,7 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 
 - **Local generation** — prompts and images stay on your PC; the only network use is the one-time model download on first use
 - **FLUX.2 Klein 4B** — one Apache-2.0 model that downloads on first use, with no sign-in or agreement (see [Models](#models))
-- **53 style presets** — alphabetized in the dropdown, each with a live description, worded and tested (see [Styles](#styles))
+- **54 style presets** — alphabetized in the dropdown, each with a live description, worded and tested (see [Styles](#styles))
 - **Aspect ratio picker** — Square, Landscape/Portrait 16:9, Landscape/Portrait 4:3 (defaults to Landscape 16:9)
 - **Resolution** — real display sizes: **240p, 480p, 720p, 1080p** and **2K**, shown only when the picture stays within the clean native range (about 3.7 megapixels), so 2K appears for 16:9 and 9:16 but not for square or 4:3; larger sizes come from Upscale. The largest sizes were tested with the card limited to 12, 16 and 24 GB of free memory as well as the full 32 GB. Cards under 10 GB (4-bit model) stop at 1080p, because with 8 GB free anything larger spilled into system RAM and took about 200 s instead of 9 s
 - **AI upscale** — optional **1080p / 2K / 4K / 8K** long edge, done one image at a time after all five are drawn (one progress bar), using Real-ESRGAN x4plus (BSD-3-Clause) on your GPU; sharper edges, hair and fabric, with fine texture added back; the 64 MB model downloads once on first use
@@ -48,7 +48,7 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 The style presets are the heart of this app. Each style is a short, plain-language description added after your prompt, written and tested separately for each model, because the two read style words differently. The paper-craft styles are phrased as "an artwork made entirely of paper" so the whole picture is made of paper rather than a photograph of a paper object.
 
 - **Painterly & traditional media** — **Oil Painting**, **Soft Oil**, **Graphic Oil**, **Watercolor**, **Claymation**, **Cubist**, **Ink Wash**, **Impressionist**, **Pointillism**, **Tribal**, **Zentangle**, **Pencil Sketch**, **Colored Pencil**, **Crayon Drawing**, **Chalk Pastel**, **Gouache Painting**, **Linocut**, **Scratchboard**, **Risograph**.
-- **Illustration & comics** — **Cartoon**, **Anime**, **Comic Book**, **Fantasy Art**, **Dark Fantasy**, **Horror**, **Pop Art**, **Line Art**, **Silhouette**, **Art Nouveau**, **Art Deco Poster**, **Synthwave**.
+- **Illustration & comics** — **Cartoon**, **Anime**, **Comic Book**, **Fantasy Art**, **Dark Fantasy**, **Horror**, **Rotting**, **Pop Art**, **Line Art**, **Silhouette**, **Art Nouveau**, **Art Deco Poster**, **Synthwave**.
 - **Graphic & digital / craft** — **Icon**, **Pixel Art**, **3D Render**, **Cyberpunk**, **Futuristic**, **Steampunk**, **Origami**, **Kirigami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Stacked Papercut**, **Stained Glass**, **Mosaic**, **Felt Craft**, **Embroidery**, **Low Poly**, **Voxel Art**, **Blueprint**.
 - **Photographic** — **Photorealistic**, **Black & White**, **Vintage Photo**, **Film Noir**.
 - **None** — no style at all, letting the model interpret your prompt on its own.
