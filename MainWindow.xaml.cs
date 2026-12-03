@@ -1017,7 +1017,7 @@ public sealed partial class MainWindow : Window
             "Pop Art" => "Pop art — bright colors, bold outlines, kitsch",
             "Steampunk" => "Steampunk — brass, copper, gears, antique mechanical",
             "Origami" => "Origami — folded paper, pleats, clean geometric form",
-            "Paper Quilling" => "Paper quilling — coiled strips, ornamental loops",
+            "Paper Quilling" => "Paper quilling — edge-standing paper strips curled into coils, scrolls and teardrops, on ivory paper",
             "Paper Cut Collage" => "Paper cut collage — layered mixed-media paper cuts",
             "Papercut Shadow Box" => "Papercut shadow box — layered silhouettes with depth",
             "Silhouette" => "Silhouette — high-contrast black-and-white shapes",
