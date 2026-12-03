@@ -18,7 +18,8 @@ public sealed record EngineDefinition(
     EngineFile Model,
     EngineFile SmallModel,
     EngineFile Vae,
-    long MaxNativePixels);
+    long MaxNativePixels,
+    long SmallModelMaxNativePixels);
 
 public static class Engines
 {
@@ -56,7 +57,10 @@ public static class Engines
         // 2560x2560 (6.5 MP) softened hair and faces; 3840x2176 (8.3 MP) smeared everything and drew a two-headed puppy; a 3840x3840
         // square took 13 minutes. Peak VRAM at 3.7 MP is about 7 GB over idle, and 12, 16, 24 and 32 GB cards ran it at the same
         // speed (no spill into system RAM). Bigger pictures come from the Upscale picker.
-        MaxNativePixels: 3_750_000);
+        MaxNativePixels: 3_750_000,
+        // Cards under 10 GB: measured with 8 GB free (4-bit model), 1080p took 9 s but 2560x1408 and 1920x1920 took about
+        // 200 s because they spilled into system RAM. So these cards stop at 1080p; Upscale covers anything bigger.
+        SmallModelMaxNativePixels: 2_100_000);
 
     public static readonly EngineDefinition[] All = [Klein];
 

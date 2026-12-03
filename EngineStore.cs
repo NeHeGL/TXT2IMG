@@ -19,6 +19,9 @@ public static class EngineStore
     /// <summary>True on cards with little VRAM: they get the 4-bit model files.</summary>
     public static bool UseSmallModel { get; set; }
 
+    /// <summary>Largest native picture (in pixels) this card can draw without spilling into system RAM.</summary>
+    public static long MaxNativePixelsFor(EngineDefinition engine) => UseSmallModel ? engine.SmallModelMaxNativePixels : engine.MaxNativePixels;
+
     public static EngineFile ModelFor(EngineDefinition engine) => UseSmallModel ? engine.SmallModel : engine.Model;
 
     public static string PathOf(EngineFile file) => Path.Combine(Root, file.RelativePath.Replace('/', Path.DirectorySeparatorChar));

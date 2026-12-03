@@ -496,7 +496,7 @@ public sealed partial class MainWindow : Window
         // pixel budget, so 2K appears for 16:9 but not for a square, and 4K only comes from Upscale.
         var previous = SelectedLongEdge;
         var aspect = GetSelectedAspectLabel();
-        var budget = SelectedEngine.MaxNativePixels;
+        var budget = EngineStore.MaxNativePixelsFor(SelectedEngine);
         ResolutionComboBox.Items.Clear();
         foreach (var (label, edge) in ResolutionSteps.Where(r =>
         {
@@ -765,7 +765,7 @@ public sealed partial class MainWindow : Window
         var edge = SelectedLongEdge;
         var (width, height) = ComputeDimensions(edge, aspectChoice);
         // A New Variation can carry another aspect ratio than the picker shows: keep it inside the pixel budget.
-        while ((long)width * height > engine.MaxNativePixels && edge > 256)
+        while ((long)width * height > EngineStore.MaxNativePixelsFor(engine) && edge > 256)
             (width, height) = ComputeDimensions(edge -= 64, aspectChoice);
         return new GenerationPlan(engine, EngineStyles.Build(engine.Id, userPrompt, style), width, height);
     }
