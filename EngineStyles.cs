@@ -13,12 +13,12 @@ public static class EngineStyles
     private static readonly Dictionary<string, (string Text, bool ArtworkFirst)> Klein = new()
     {
         ["3D Render"] = ("3D animated movie frame, stylized CGI, rounded shapes, simplified smooth surfaces, vibrant saturated colors, cartoon proportions, clearly not photorealistic, no text, no letters, no signature, no watermark", false),
-        ["Anime"] = ("Japanese anime style, 2D anime illustration, manga art, clean thin dark outlines, flat cel shading, big expressive anime eyes, painted anime sky and clouds, studio anime still, drawn not photographic, no text, no letters, no signature, no watermark", false),
+        ["Anime"] = ("Japanese anime style, 2D anime illustration, manga art, clean thin dark outlines, flat cel shading, big expressive anime eyes on people and animals only (objects, buildings, boats and food never have eyes or faces), painted anime sky and clouds, studio anime still, drawn not photographic, no text, no letters, no signature, no watermark", false),
         ["Art Nouveau"] = ("Art Nouveau decorative illustration, sinuous flowing whiplash curves, graceful plant stems, flowers and leaves, an ornate floral decorative border framing the picture, bold dark outlines with flat muted colors, elegant ornamental design, the subject drawn exactly as requested, not a photo, no text, no letters, no signature, no watermark", false),
         ["Batik"] = ("A flat batik artwork seen straight on, the entire picture from edge to edge is made only of wax-resist dyed cotton cloth, bold flowing outlines, fine crackle lines from the wax and rich layered dye colors, the main subject, the ground, the sky and every object in the background are all made of it, simplified bold shapes with no smooth painted areas, no fine detail, no photographic detail, nothing photographed, no text, no letters, no signature, no watermark.", true),
         ["Bioluminescent Botanical Surrealism"] = ("Surreal glowing garden, bioluminescent leaves, unusual color palette, delicate organic detail", false),
         ["Blueprint"] = ("A blueprint technical drawing artwork made entirely of thin white lines on deep blue paper, with a fine grid and measurement ticks, every object drawn only as a white outline, nothing filled with color or texture, nothing photographed, no readable text.", true),
-        ["Cartoon"] = ("classic hand-painted 2D animated fairy-tale feature film style, smooth flowing ink lines, expressive charming characters, lush painted backgrounds, warm saturated colors, hand-drawn cel animation, not realistic, no text, no letters, no signature, no watermark", false),
+        ["Cartoon"] = ("classic hand-painted 2D animated feature film style, smooth flowing ink lines, one expressive charming main subject only with no other characters, simple painted background that matches the subject, warm saturated colors, hand-drawn cel animation, not realistic, no text, no letters, no signature, no watermark", false),
         ["Cave Painting"] = ("A flat cave painting artwork seen straight on, painted on a pale sandy cream and beige limestone cave wall with warm tan tones and a rough stone texture, one single large primitive painting that shows the whole subject exactly as requested, in the center in charcoal black with some red ochre, only a few small hand stencils near the edges, scratched lines, everything in the picture is painted as primitive cave art on stone, only the requested subject is painted, no animals and no people unless the subject is one, filling the whole frame, nothing photographed, no text, no letters, no signature, no watermark.", true),
         ["Chalk Pastel"] = ("soft chalk pastel drawing on dark paper, powdery blended colors, visible chalk strokes, smudged edges, hand-drawn, not a photo, no text, no letters, no signature, no watermark", false),
         ["Claymation"] = ("claymation, stop-motion clay animation style, sculpted clay, handmade miniature clay set, visible fingerprints and tool marks, no text, no letters, no signature, no watermark", false),
@@ -28,17 +28,17 @@ public static class EngineStyles
         ["Cross-Stitch"] = ("A flat cross-stitch embroidery artwork seen straight on, the entire picture from edge to edge is made only of tiny X-shaped stitches of colored thread on cream aida cloth with a visible grid of small stitches like pixels, the main subject, the ground, the sky and every object in the background are all made of it, simplified bold shapes with no smooth painted areas, no fine detail, no photographic detail, nothing photographed, no text, no letters, no signature, no watermark.", true),
         ["Crystal Glass"] = ("A flat crystal sculpture artwork seen straight on, the entire picture from edge to edge is made only of clear faceted crystal and glass, transparent with sparkling refractions and light prisms, the main subject, the ground, the sky and every object in the background are all made of it, simplified bold shapes with no smooth painted areas, no fine detail, no photographic detail, nothing photographed, no text, no letters, no signature, no watermark.", true),
         ["Cyberpunk"] = ("cyberpunk style, neon-lit rainy night city, glowing magenta and cyan neon lights, dark atmosphere, no text, no letters, no signature, no watermark", false),
-        ["Dark Fantasy"] = ("dark fantasy oil painting, medieval twilight wilderness, muted earth and charcoal tones, dramatic chiaroscuro, somber rich oil paint, the whole scene dark and moody lit by dim torchlight, no text, no letters, no signature, no watermark", false),
+        ["Dark Fantasy"] = ("dark fantasy oil painting, muted earth and charcoal tones, dramatic chiaroscuro, somber rich oil paint, gothic menace, the whole scene dark and moody lit by dim flickering light, the background fits the subject, no text, no letters, no signature, no watermark", false),
         ["Embroidery"] = ("An embroidery artwork made entirely of colored thread stitches on fabric, visible individual stitches and thread texture, filling the whole frame, nothing photographed.", true),
-        ["Etching"] = ("etching print, fine hatched and crosshatched black ink lines on cream paper, delicate engraved line work, plate tone, no color, not a photo, no text, no letters, no signature, no watermark", false),
-        ["Fantasy Art"] = ("medieval fantasy painting, a swords and sorcery fantasy world of castles, knights and magic, the subject placed inside a medieval fantasy setting, rich saturated painted colors, heroic and epic, detailed painted artwork, no text, no letters, no signature, no watermark", false),
+        ["Etching"] = ("etching print on aged yellowed tan paper, deeply bitten rough incised black ink lines with visible scratchy gouges and burr, heavy uneven crosshatching, dark plate tone smudges and a plate mark edge, hand-pulled intaglio print, no color, not a photo, no text, no letters, no signature, no watermark", false),
+        ["Fantasy Art"] = ("epic fantasy book cover painting, rich saturated painted colors, dramatic heroic lighting, magical glow and swirling mist around the subject, detailed painted artwork, the subject fits its own natural setting, no text, no letters, no signature, no watermark", false),
         ["Felt Craft"] = ("A felt craft artwork made entirely of cut pieces of colored wool felt stitched together, visible stitches and fuzzy fibers, filling the whole frame, nothing photographed.", true),
         ["Film Noir"] = ("film noir style, black and white, high contrast, dramatic shadows, 1940s detective movie, venetian blind light, moody, no text, no letters, no signature, no watermark", false),
         ["Gouache Painting"] = ("gouache painting on paper, flat opaque matte paint with visible brush marks, limited muted palette, simple bold shapes, mid-century illustration, hand-painted, the subject keeps its described age and appearance, not a photo, no text, no letters, no signature, no watermark", false),
         ["Graphic Oil"] = ("thick textured oil painting on canvas, visible palette-knife and brush texture, rich wet oil paint, bold graphic composition, no text, no letters, no signature, no watermark", false),
         ["Greek Vase Painting"] = ("A flat ancient Greek black-figure vase painting seen straight on, solid black silhouette figures with fine scratched line details on an orange terracotta clay background, a decorative pattern band border, the main subject, the ground and every object are all drawn as black-figure pottery art, filling the whole frame, nothing photographed, no photographic detail, no text, no letters, no numbers, no writing, no signature, no watermark.", true),
         ["Greyscale"] = ("grayscale photograph, full range of grey tones, smooth tonal gradations, no color, no text, no letters, no signature, no watermark", false),
-        ["Horror"] = ("eerie atmospheric horror art, deep black shadows, thick creeping fog, cold sickly green and pale moonlight blue tones, unsettling ominous mood, decay and dread, faint figures and shapes lurking in the darkness, cinematic horror movie lighting, no gore, no blood, not a cartoon, no text, no letters, no signature, no watermark", false),
+        ["Horror"] = ("eerie atmospheric horror art, deep black shadows, cold sickly green and pale blue tones, unsettling ominous mood, decay and dread, cinematic horror movie lighting, the setting fits the subject, no gore, no blood, not a cartoon, no text, no letters, no signature, no watermark", false),
         ["Icon"] = ("flat vector icon, single bold silhouette centered in frame, minimal geometric design, solid limited color palette, logo-like simplicity, one icon only, no text, no letters, no signature, no watermark", false),
         ["Impressionist"] = ("impressionist painting, soft dabs of color, visible brushstrokes, dappled sunlight, plein air style, no text, no letters, no signature, no watermark", false),
         ["Ink Wash"] = ("traditional sumi-e ink wash painting on aged cream rice paper, the subject large and prominent in the frame with its surroundings suggested by a few brush strokes, a single black ink pigment in varied tones from deep black through many greys to pale wash, everything painted only in black and gray, bold loaded wet brush strokes against dry brush texture, ink bleeding into soft misty grey washes, expressive calligraphic brushwork, one small red seal stamp in a corner, painted with a brush not drawn with a pen, not a photo, no text, no letters, no signature, no watermark", false),
@@ -64,10 +64,10 @@ public static class EngineStyles
         ["Rotting"] = ("a decaying rotting scene, everything is old and decomposing: mold, mildew, rust, peeling and flaking paint, cracked and crumbling surfaces, wilted and withered rotting plants, moss and fungus growing over everything, murky stains and dripping damp, muted sickly greens browns and greys, abandoned and forgotten, gritty detailed texture, no gore, no blood, not a cartoon, no text, no letters, no signature, no watermark", false),
         ["Scratchboard"] = ("scratchboard illustration, fine white scratched lines on solid black board, engraved hatching, high contrast, only black and white, not a photo, no text, no letters, no signature, no watermark", false),
         ["Silhouette"] = ("pure black silhouette on a bright background, flat black shapes, no detail, no text, no letters, no signature, no watermark", false),
-        ["Soft Oil"] = ("classical oil painting on canvas with visible soft blended brush strokes and canvas texture, painterly, every object including vehicles painted with visible brushwork, not photorealistic, no text, no letters, no signature, no watermark", false),
+        ["Soft Oil"] = ("classical oil painting on canvas with visible soft blended brush strokes and canvas texture, painterly, every object painted with visible brushwork, not photorealistic, no text, no letters, no signature, no watermark", false),
         ["Stacked Papercut"] = ("A layered paper artwork made entirely of many colorful flat paper sheets stacked on top of each other like a topographic map, each layer a different color with a shadow between every layer, the subject too is a stack of flat colored paper cutouts with smooth cut edges and simple shapes like a children's paper craft, no fur, no skin, no real face, no photographic detail, filling the whole frame, nothing photographed.", true),
         ["Stained Glass"] = ("A flat stained glass panel artwork seen straight on, showing the complete scene with the subject in the middle and its surroundings of sky, water, ground or buildings around it, every object drawn recognizably in glass, any animal or person built from flat panes of colored glass separated by lead lines with no fur, skin or photographic texture, irregularly shaped pieces of colored glass of many sizes held by thick black lead lines that follow the outlines of the objects, glowing jewel colors with light shining through, every part of the picture including the objects is colored glass, filling the whole frame edge to edge, not a photograph of a window, nothing photographed.", true),
-        ["Steampunk"] = ("steampunk style, brass gears and cogs, copper pipes, Victorian industrial machinery, steam, rivets, sepia and bronze tones, no text, no letters, no signature, no watermark", false),
+        ["Steampunk"] = ("steampunk redesign of the subject, the subject itself fitted with brass gears, cogs, copper pipes, rivets and brass goggles on any animal or person, set in its own natural setting, sepia and bronze tones, no text, no letters, no signature, no watermark", false),
         ["Surrealism"] = ("surrealist painting, a dreamlike scene with impossible scale and placement, floating objects, bent and distorted forms, familiar things in impossible positions, strange dream logic, precise smooth realistic painting, quiet eerie mood, no text, no letters, no signature, no watermark", false),
         ["Topographic Map"] = ("A flat topographic map artwork seen straight on, the entire picture from edge to edge is made only of thin flowing contour lines in brown and green on cream map paper with a few small elevation marks, the subject shown by how the contour lines bend, the main subject, the ground, the sky and every object in the background are all made of it, simplified bold shapes with no smooth painted areas, no fine detail, no photographic detail, nothing photographed, no text, no letters, no signature, no watermark.", true),
         ["Tribal"] = ("tribal art style, bold geometric patterns, ancestral motifs, earth tones, hand-painted ethnic patterns, carved wood and woven textures, no text, no letters, no signature, no watermark", false),
@@ -101,6 +101,18 @@ public static class EngineStyles
         ["Paper Sculpture"] = new("A sculpted 3D paper diorama in one rectangular shallow white paper box with four short straight sides, seen from above at a three-quarter angle looking down into the box, one single large main subject sculpted from stacked, curled and rounded white and pastel paper standing in the middle, small paper details filling the rest of the box floor, no tall back wall, sculpted soft paper shapes with depth, handmade paper texture, soft cast shadows, tactile paper craft model, plain light background around the box", false),
         ["Colored Pencil"] = new("a hand-drawn colored pencil drawing, bold scribbled pencil strokes you can see one by one, diagonal hatching and crosshatching in many colors, white paper showing between the strokes, rough outlines drawn in pencil, simple shapes, like an artist's sketchbook page, no smooth blending, not a photo, no text, no letters, no signature, no watermark", false),
         ["Art Nouveau"] = new("Art Nouveau poster illustration, the requested subject in the center surrounded by flowing curved lines, lilies, irises, vines and an ornate arched floral border, flat muted colors of sage green, ochre, dusty rose and cream with dark outlines, elegant decorative design, not a photo, no text, no letters, no signature, no watermark", false),
+        ["Blueprint"] = new("A blueprint technical drawing of that subject, thin white lines on deep blue paper, fine grid and measurement ticks, the subject drawn as a clean engineering diagram outline, nothing filled with color, no readable text", false),
+        ["Crystal Glass"] = new("A sculpture of that subject made entirely of clear faceted crystal glass with sparkling refractions and light prisms, the whole subject shown complete, standing on a plain background, nothing photographed as a real scene", false),
+        ["Lithophane"] = new("A lithophane, a thin backlit white porcelain panel with a smooth carved relief of that subject only, glowing warm white, the subject alone on a plain smooth background, no trees, no ornate frame, no other people, no color", false),
+    };
+
+    // Klein-only wording, same idea as SdxlOverrides: used instead of the shared text on Klein (paper tints that came out white, scene words that
+    // gave every subject the same backdrop, styles Klein could not draw from the shared text).
+    private static readonly Dictionary<string, (string Text, bool ArtworkFirst)> KleinOverrides = new()
+    {
+        ["Mosaic"] = new("A flat Roman floor mosaic seen straight on, the picture built from thousands of small square stone tesserae in earthy colors with thin dark grout lines between every tile, every part of the picture including the subject and its background is made of tiles, filling the whole frame edge to edge, nothing photographed.", true),
+        ["Zentangle"] = new("A highly detailed ornate pen and ink Zentangle artwork on aged yellowed tan paper, the whole scene and everything in it drawn in fine line detail with dense cross-hatching, its surfaces and edges filled with tiny tangle patterns, the background packed with intricate repeating patterns of swirls, dots, scales, leaves and waves, black ink only, no color, flat and seen straight on, nothing photographed, no text, no letters, no signature, no watermark.", true),
+        ["Anime"] = new("Japanese anime style, 2D anime illustration, manga art, clean thin dark outlines, flat cel shading, only people and animals have big expressive anime eyes, a simple painted anime background that matches the subject, studio anime still, drawn not photographic, no text, no letters, no signature, no watermark", false),
     };
 
     // Short negative prompts, used only by engines that act on them (SDXL). Greyscale: "color, sepia" cut SDXL's colour tint
@@ -121,12 +133,7 @@ public static class EngineStyles
     /// photo of a real object, so these are listed for Klein only; the style list hides them while SDXL is selected.</summary>
     private static readonly HashSet<string> SdxlUnavailable =
     [
-        "Blueprint",
-        "Crystal Glass",
-        "Lithophane",
-        "Silhouette",
         "Stacked Papercut",
-        "Stained Glass",
         "Topographic Map",
         "X-Ray",
     ];
@@ -135,7 +142,6 @@ public static class EngineStyles
     private static readonly HashSet<string> KleinUnavailable =
     [
         "Cross-Stitch",
-        "Mosaic",
         "Pixel Art",
     ];
 
@@ -165,8 +171,8 @@ public static class EngineStyles
         if (style == "None" || prompt.Length == 0)
             return prompt;
 
-        if (!(engineId == Engines.Sdxl.Id && SdxlOverrides.TryGetValue(style, out var entry))
-            && !Klein.TryGetValue(style, out entry))
+        var overrides = engineId == Engines.Sdxl.Id ? SdxlOverrides : KleinOverrides;
+        if (!overrides.TryGetValue(style, out var entry) && !Klein.TryGetValue(style, out entry))
             return prompt;
 
         var subject = prompt.TrimEnd('.', '!', '?', ' ');
