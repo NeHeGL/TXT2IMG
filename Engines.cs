@@ -17,9 +17,15 @@ public sealed record EngineDefinition(
     float Guidance,
     EngineFile Model,
     EngineFile SmallModel,
-    EngineFile Vae,
+    EngineFile? Vae,
     long MaxNativePixels,
-    long SmallModelMaxNativePixels);
+    long SmallModelMaxNativePixels,
+    EngineKind Kind = EngineKind.Flux2,
+    string[]? SamplerArgs = null);
+
+/// <summary>How stable-diffusion.cpp is launched for an engine. Flux2 = separate diffusion model + Qwen text encoder + VAE;
+/// Sdxl = one all-in-one checkpoint (text encoders and VAE are inside the file).</summary>
+public enum EngineKind { Flux2, Sdxl }
 
 public static class Engines
 {
@@ -62,7 +68,27 @@ public static class Engines
         // 200 s because they spilled into system RAM. So these cards stop at 1080p; Upscale covers anything bigger.
         SmallModelMaxNativePixels: 2_100_000);
 
-    public static readonly EngineDefinition[] All = [Klein];
+    // SDXL: DreamShaper XL Lightning (CreativeML OpenRAIL++-M, commercial use allowed), one 6.9 GB fp16 checkpoint. Settings measured
+    // in the style gallery: 6 steps, CFG 2 (3.5 over-bakes a Lightning model), DPM++ 2M with the Karras schedule, drawn at SDXL's
+    // native ~1 MP; bigger pictures come from the Upscale picker. There is no 4-bit file, so the 4-bit "small" slot is the same file;
+    // measured to fit 8 GB cards at 1 MP. The shared Qwen text encoder is not used.
+    public static readonly EngineDefinition Sdxl = new(
+        Id: "sdxl",
+        DisplayName: "SDXL (DreamShaper)",
+        Blurb: "Lighter on the GPU; rich, detailed artwork styles",
+        Steps: 6,
+        Guidance: 2.0f,
+        Model: new("sdxl/DreamShaperXL_Lightning.safetensors",
+            "https://huggingface.co/Lykon/dreamshaper-xl-lightning/resolve/main/DreamShaperXL_Lightning.safetensors", 6_939_220_250),
+        SmallModel: new("sdxl/DreamShaperXL_Lightning.safetensors",
+            "https://huggingface.co/Lykon/dreamshaper-xl-lightning/resolve/main/DreamShaperXL_Lightning.safetensors", 6_939_220_250),
+        Vae: null,
+        MaxNativePixels: 1_100_000,
+        SmallModelMaxNativePixels: 1_100_000,
+        Kind: EngineKind.Sdxl,
+        SamplerArgs: ["--sampling-method", "dpm++2m", "--scheduler", "karras"]);
+
+    public static readonly EngineDefinition[] All = [Klein, Sdxl];
 
     public static EngineDefinition ById(string? id) => All.FirstOrDefault(e => e.Id == id) ?? Klein;
 }

@@ -4,7 +4,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 
 namespace TXT2IMG;
 
-// A prompt alone cannot reliably remove color (live Black & White: orange water, blue hull).
+// A prompt alone cannot reliably remove color (live Greyscale: orange water, blue hull).
 // Force true grayscale on the PNG pixels after generation.
 public static class PngGrayscale
 {

@@ -21,8 +21,9 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 ## Features
 
 - **Local generation** — prompts and images stay on your PC; the only network use is the one-time model download on first use
-- **FLUX.2 Klein 4B** — one Apache-2.0 model that downloads on first use, with no sign-in or agreement (see [Models](#models))
-- **75 style presets** — alphabetized in the dropdown, each with a live description, worded and tested (see [Styles](#styles))
+- **Two engines, picked in the app** — **FLUX.2 Klein 4B** (Apache-2.0) and **SDXL (DreamShaper XL Lightning)** (OpenRAIL++-M); each downloads on first use, with no sign-in (see [Models](#models))
+- **62 style presets** — alphabetized in the dropdown, each with a live description, worded and tested (see [Styles](#styles))
+- **Styles that suit the engine** — a few styles only work properly on one engine, so the style list hides the others: Blueprint, Crystal Glass, Lithophane, Silhouette, Stacked Papercut, Stained Glass, Topographic Map and X-Ray are Klein-only; Cross-Stitch, Mosaic and Pixel Art are SDXL-only
 - **Aspect ratio picker** — Square, Landscape/Portrait 16:9, Landscape/Portrait 4:3 (defaults to Landscape 16:9)
 - **Resolution** — real display sizes: **240p, 480p, 720p, 1080p** and **2K**, shown only when the picture stays within the clean native range (about 3.7 megapixels), so 2K appears for 16:9 and 9:16 but not for square or 4:3; larger sizes come from Upscale. The largest sizes were tested with the card limited to 12, 16 and 24 GB of free memory as well as the full 32 GB. Cards under 10 GB (4-bit model) stop at 1080p, because with 8 GB free anything larger spilled into system RAM and took about 200 s instead of 9 s
 - **AI upscale** — optional **1080p / 2K / 4K / 8K** long edge, done one image at a time after all five are drawn (one progress bar), using Real-ESRGAN x4plus (BSD-3-Clause) on your GPU; sharper edges, hair and fabric, with fine texture added back; the 64 MB model downloads once on first use
@@ -47,19 +48,19 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 
 The style presets are the heart of this app. Each style is a short, plain-language description added after your prompt, written and tested separately for each model, because the two read style words differently. The paper-craft styles are phrased as "an artwork made entirely of paper" so the whole picture is made of paper rather than a photograph of a paper object.
 
-- **Painterly & traditional media** — **Oil Painting**, **Soft Oil**, **Graphic Oil**, **Watercolor**, **Claymation**, **Cubist**, **Ink Wash**, **Impressionist**, **Pointillism**, **Tribal**, **Zentangle**, **Etching**, **Cave Painting**, **Greek Vase Painting**, **Illuminated Manuscript**, **Madhubani**, **Medieval Tapestry**, **Persian Miniature**, **Marker Illustration**, **Tarot Card**, **Pencil Sketch**, **Colored Pencil**, **Crayon Drawing**, **Chalk Pastel**, **Gouache Painting**, **Linocut**, **Scratchboard**.
-- **Illustration & comics** — **Cartoon**, **Anime**, **Comic Book**, **Fantasy Art**, **Dark Fantasy**, **Horror**, **Rotting**, **Surrealism**, **Psychedelic Poster**, **Vaporwave**, **Vintage Travel Poster**, **Pop Art**, **Line Art**, **Silhouette**, **Art Nouveau**, **Art Deco Poster**, **Synthwave**.
-- **Graphic & digital / craft** — **Icon**, **Pixel Art**, **3D Render**, **Cyberpunk**, **Futuristic**, **Steampunk**, **Origami**, **Kirigami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Stacked Papercut**, **Stained Glass**, **Mosaic**, **Felt Craft**, **Embroidery**, **Cross-Stitch**, **Batik**, **Crystal Glass**, **Porcelain**, **Lithophane**, **Low Poly**, **Voxel Art**, **Blueprint**, **Topographic Map**, **X-Ray**, **Glitch Art**.
-- **Photographic** — **Photorealistic**, **Black & White**, **Vintage Photo**, **Film Noir**.
+- **Painterly & traditional media** — **Oil Painting**, **Soft Oil**, **Graphic Oil**, **Watercolor**, **Claymation**, **Ink Wash**, **Impressionist**, **Pointillism**, **Tribal**, **Zentangle**, **Etching**, **Cave Painting**, **Greek Vase Painting**, **Marker Illustration**, **Pencil Sketch**, **Colored Pencil**, **Crayon Drawing**, **Chalk Pastel**, **Gouache Painting**, **Linocut**, **Scratchboard**.
+- **Illustration & comics** — **Cartoon**, **Anime**, **Comic Book**, **Fantasy Art**, **Dark Fantasy**, **Horror**, **Rotting**, **Surrealism**, **Psychedelic Poster**, **Pop Art**, **Line Art**, **Silhouette**, **Art Nouveau**.
+- **Graphic & digital / craft** — **Icon**, **Pixel Art**, **3D Render**, **Cyberpunk**, **Steampunk**, **Origami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Stacked Papercut**, **Stained Glass**, **Mosaic**, **Felt Craft**, **Embroidery**, **Cross-Stitch**, **Batik**, **Crystal Glass**, **Porcelain**, **Lithophane**, **Low Poly**, **Voxel Art**, **Blueprint**, **Topographic Map**, **X-Ray**.
+- **Photographic** — **Photorealistic**, **Greyscale**, **Vintage Photo**, **Film Noir**.
 - **None** — no style at all, letting the model interpret your prompt on its own.
 
 ---
 
 ## Models
 
-One open model runs locally through [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (Vulkan): **FLUX.2 Klein 4B** (4 steps, sharp, strong prompt following). It downloads the first time you generate into `%LocalAppData%\TXT2IMG\Engines\`, about 7 GB, with no account, login or agreement. Cards under 10 GB of VRAM get the 4-bit file.
+Two open models run locally through [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (Vulkan). **FLUX.2 Klein 4B** (4 steps, sharp, strong prompt following) is about 7 GB, and cards under 10 GB of VRAM get the 4-bit file. **SDXL (DreamShaper XL Lightning)** (6 steps, rich detailed artwork styles) is one 6.9 GB file that includes its own text encoders and VAE, drawn at about 1 MP (bigger pictures come from the Upscale picker). Each downloads the first time you pick it and generate, into `%LocalAppData%\TXT2IMG\Engines\`, with no account or login.
 
-Everything the app downloads is unrestricted: Klein 4B (Apache-2.0), the Qwen3-4B text encoder (Apache-2.0), stable-diffusion.cpp (MIT) and the Real-ESRGAN upscaler (BSD-3-Clause). Models with a non-commercial license, a gated download or a sign-in step were left out on purpose.
+Everything the app downloads is free to use, with no gated download or sign-in: Klein 4B (Apache-2.0), the Qwen3-4B text encoder (Apache-2.0), stable-diffusion.cpp (MIT), the Real-ESRGAN upscaler (BSD-3-Clause) and DreamShaper XL Lightning (CreativeML OpenRAIL++-M, which allows commercial use but carries use-based restrictions, unlike the others). Models with a non-commercial license were left out on purpose.
 
 Measured on an RTX 5090: 1080p takes about 7 seconds an image, 2K about 10, using about 7 GB of video memory at the largest clean size. The largest clean sizes ran at the same speed with the card limited to 24, 16 and 12 GB of free memory, and nothing spilled into system RAM.
 
@@ -68,18 +69,18 @@ Measured on an RTX 5090: 1080p takes about 7 seconds an image, 2K about 10, usin
 ## Design notes
 
 - **Native size is limited by total pixels, about 3.7 MP.** Tested on four prompt types (animal, portrait, scene, group) at three aspect ratios: up to 3.7 MP (1920², 2560×1408, 1408×2560) every image was clean; at 6.5 MP (2560²) hair and faces soften; at 8.3 MP (3840×2176) everything smears and a subject can double. The picker therefore offers only sizes inside that budget for the chosen aspect ratio, and **Upscale** produces 2K, 4K and 8K.
-- **One engine process per image.** The image model loads, draws, and exits, so the GPU is free for the upscaler and nothing stays in memory between clicks.
-- **The look is part of the pixels for some styles.** Black & White, Film Noir, Zentangle, Pencil Sketch and Scratchboard are converted to true grayscale, Blueprint keeps everything blue and white, Pixel Art gets a real pixel grid, Comic Book gets Ben-Day halftone dots, and Line Art is reduced to outlines, because prompts alone do not enforce those looks.
+- **A resident engine server on cards with 10 GB or more.** The selected engine stays loaded in a stable-diffusion.cpp server until you close the app or switch engines (Klein 3.3 s to 0.9 s per 640 px picture and SDXL 5.9 s to 2.4 s per 1024 px picture on an RTX 5090, pixel-identical output). It is tied to a Windows job object so it can never outlive the app, and a failed or hung server is restarted and the picture retried, then drawn with a one-process-per-image run as a last resort. Cards under 10 GB always use one process per image, so the GPU is free for the upscaler between pictures.
+- **The look is part of the pixels for some styles.** Greyscale, Film Noir, Zentangle, Pencil Sketch and Scratchboard are converted to true grayscale, Blueprint keeps everything blue and white, Pixel Art gets a real pixel grid, Comic Book gets Ben-Day halftone dots, and Line Art is reduced to outlines, because prompts alone do not enforce those looks.
 - **Single centered Preview** — generation is text + style; **"New Variation"** is a separate, targeted image-to-image pass on a finished result.
 
 ---
 
 ## What's new (unreleased)
 
-- **New engine.** SDXL / DreamShaper and OnnxStack are removed. The app now runs **FLUX.2 Klein 4B** through stable-diffusion.cpp, downloaded on first use. Z-Image Turbo was tried and dropped because its VAE comes from a model with a non-commercial license.
+- **Engines.** OnnxStack is removed; both engines now run through stable-diffusion.cpp, downloaded on first use: **FLUX.2 Klein 4B** and **SDXL (DreamShaper XL Lightning)**. Z-Image Turbo was tried and dropped because its VAE comes from a model with a non-commercial license.
 - **Resolution picker uses real display sizes** (240p to 2K), limited by a measured pixel budget; 4K and 8K come from Upscale. People prompts get a small per-image variation hint so the five results differ more.
 - **Style set re-tested.** Styles that could not be made consistent were cut (Low Poly, Concept Art, Colorful Vector, Minimalist, Minecraft); the rest were reworded and checked on Klein.
-- **Finishing steps** for Black & White, Film Noir, Zentangle, Pencil Sketch, Scratchboard (grayscale), Blueprint (blue and white only), Pixel Art (real pixel grid), Comic Book (halftone dots) and Line Art (outlines only).
+- **Finishing steps** for Greyscale, Film Noir, Zentangle, Pencil Sketch, Scratchboard (grayscale), Blueprint (blue and white only), Pixel Art (real pixel grid), Comic Book (halftone dots) and Line Art (outlines only).
 - **Upscaler** rebuilt around Real-ESRGAN with texture add-back instead of a plain resize.
 
 ## What's new in v1.1.2
@@ -93,7 +94,7 @@ Measured on an RTX 5090: 1080p takes about 7 seconds an image, 2K about 10, usin
 
 ## What's new in v1.1.1
 
-- **More styles** — **Film Noir**, **Impressionist**, **Pointillism**, **Pop Art**, **Steampunk**, plus StyleSelectorXL papercraft / geometric / ink presets (**Cubist**, **Kirigami**, **Line Art**, **Origami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Silhouette**, **Stacked Papercut**, **Tribal**, **Zentangle**, **Ink Wash**). See [Styles](#styles).
+- **More styles** — **Film Noir**, **Impressionist**, **Pointillism**, **Pop Art**, **Steampunk**, plus StyleSelectorXL papercraft / geometric / ink presets (**Line Art**, **Origami**, **Paper Quilling**, **Paper Cut Collage**, **Papercut Shadow Box**, **Silhouette**, **Stacked Papercut**, **Tribal**, **Zentangle**, **Ink Wash**). See [Styles](#styles).
 - **Style recipe tuning** — subject fences where XL templates drifted (e.g. **Tribal** wallpaper-only outputs).
 - **Style dropdown** — ComboBox wheel-scroll and top-align polish (one style per notch; opens aligned to the control).
 
@@ -102,7 +103,7 @@ Measured on an RTX 5090: 1080p takes about 7 seconds an image, 2K about 10, usin
 - **Style expansion** — core v1.1.0 styles and first StyleSelectorXL / DreamStudio trial batch. See [Styles](#styles).
 - **Retuned existing styles** — **Anime**, **Oil Painting**, **Pixel Art**, **Watercolor**, **Comic Book**, and **Fantasy Art** got stronger recipes and neighbor-fencing negatives. **Dark Fantasy** keeps the older muted fantasy look; **Soft Oil** keeps the gentler former Oil Painting feel; **Graphic Oil** is the hard palette-knife lane.
 - **Styles alphabetized** in the dropdown; the selected item no longer gets a competing highlight fill (hover shows what a click will pick).
-- **Black & White** enforces grayscale on the output pixels, since the model leaks color from prompts and lighting alone.
+- **Greyscale** enforces grayscale on the output pixels, since the model leaks color from prompts and lighting alone.
 - **DreamShaper-only** — SDXL Base / model picker removed; DreamShaper is the sole engine.
 - **Reference photo panel removed** — free-form photo edits were unreliable; see [Design notes](#design-notes). (The **"New Variation"** button in v1.1.2 is a different, result-only path.)
 - **Photorealistic and Cel-Shaded removed** — Photorealistic overlapped the photo-oriented lanes; Cel-Shaded overlapped Cartoon/Anime and was inconsistent.
@@ -171,5 +172,6 @@ The model and the runtime are open source and credited under [Models](#models). 
 
 - [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Black Forest Labs, Apache-2.0) and the [GGUF conversion](https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF).
 - [Qwen3-4B](https://huggingface.co/unsloth/Qwen3-4B-GGUF) text encoder (Apache-2.0).
+- [DreamShaper XL Lightning](https://huggingface.co/Lykon/dreamshaper-xl-lightning) (Lykon, CreativeML OpenRAIL++-M), built on SDXL by Stability AI.
 - [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) runs the model.
 - [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) x4plus (BSD-3-Clause) for the upscale.

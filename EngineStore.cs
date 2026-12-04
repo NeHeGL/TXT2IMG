@@ -29,8 +29,15 @@ public static class EngineStore
     private static bool Has(EngineFile file) =>
         File.Exists(PathOf(file)) && new FileInfo(PathOf(file)).Length == file.Bytes;
 
-    private static IEnumerable<EngineFile> Needed(EngineDefinition engine) =>
-        [Engines.Runtime, Engines.TextEncoder, ModelFor(engine), engine.Vae];
+    private static IEnumerable<EngineFile> Needed(EngineDefinition engine)
+    {
+        yield return Engines.Runtime;
+        if (engine.Kind == EngineKind.Flux2)
+            yield return Engines.TextEncoder;
+        yield return ModelFor(engine);
+        if (engine.Vae is { } vae)
+            yield return vae;
+    }
 
     public static bool IsReady(EngineDefinition engine) =>
         File.Exists(RuntimeExe) && Needed(engine).Where(f => f != Engines.Runtime).All(Has);

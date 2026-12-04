@@ -10,7 +10,8 @@ public sealed record GenerationRequest(
     int Height,
     int Count,
     byte[]? InitImage = null,
-    float Strength = 0.62f);
+    float Strength = 0.62f,
+    string Negative = "");
 
 public interface IImageGenerator
 {
@@ -23,7 +24,8 @@ public interface IImageGenerator
 }
 
 /// <summary>
-/// Runs Klein through stable-diffusion.cpp (Vulkan). One sd-cli process per image: the model loads, draws
+/// Runs the selected engine (Klein or SDXL) through stable-diffusion.cpp (Vulkan), on a resident sd-server for cards with
+/// 10 GB or more (<see cref="SdServerHost"/>), otherwise one sd-cli process per image: the model loads, draws
 /// one picture and exits, so the GPU is free again for the upscaler and nothing stays resident between clicks.
 /// A click makes <see cref="BatchSize"/> images with different seeds; <c>onImage</c> is awaited after each one, so
 /// finishing steps (filters, upscale) run one image at a time and never overlap the next draw on the GPU.
@@ -33,7 +35,7 @@ public sealed class SdCppGenerator : IImageGenerator
     public const int BatchSize = 5;
 
     // Image decode runs in tiles: without this the 2048-pixel decode crashes the runtime (measured).
-    private static readonly string[] CommonArgs = ["--vae-tiling", "--diffusion-fa"];
+    internal static readonly string[] CommonArgs = ["--vae-tiling", "--diffusion-fa"];
 
     public async Task<IReadOnlyList<byte[]>> GenerateAsync(
         GenerationRequest request,
@@ -108,7 +110,54 @@ public sealed class SdCppGenerator : IImageGenerator
 
     private static bool MentionsPerson(string prompt) => PersonWords.IsMatch(prompt);
 
+    private static string FinalPrompt(GenerationRequest request, string promptHint) =>
+        promptHint.Length > 0 && MentionsPerson(request.Prompt) ? $"{request.Prompt} {promptHint}" : request.Prompt;
+
+    /// <summary>Model, text encoder, VAE and sampler arguments for an engine (shared by sd-cli and sd-server).</summary>
+    internal static List<string> ModelArgs(EngineDefinition engine)
+    {
+        var args = new List<string>();
+        if (engine.Kind == EngineKind.Sdxl)
+        {
+            // One all-in-one checkpoint: text encoders and VAE are inside it.
+            args.AddRange(["-m", EngineStore.PathOf(EngineStore.ModelFor(engine))]);
+        }
+        else
+        {
+            args.AddRange(["--diffusion-model", EngineStore.PathOf(EngineStore.ModelFor(engine))]);
+            args.AddRange(["--llm", EngineStore.PathOf(Engines.TextEncoder)]);
+            args.AddRange(["--vae", EngineStore.PathOf(engine.Vae!)]);
+        }
+        if (engine.SamplerArgs is { Length: > 0 })
+            args.AddRange(engine.SamplerArgs);
+        return args;
+    }
+
+    // Cards with 10 GB or more keep the engine loaded in a resident server (much faster); smaller cards, and any server
+    // failure, use one sd-cli process per picture so the GPU is free again between pictures.
     private static async Task<byte[]> RunOneAsync(
+        GenerationRequest request, string? initPath, string workFolder, int seed, CancellationToken ct, string promptHint = "")
+    {
+        if (!EngineStore.UseSmallModel)
+        {
+            try
+            {
+                return await SdServerHost.GenerateAsync(request, FinalPrompt(request, promptHint), seed, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                // fall through to the one-process path below
+            }
+        }
+
+        return await RunOneProcessAsync(request, initPath, workFolder, seed, ct, promptHint);
+    }
+
+    private static async Task<byte[]> RunOneProcessAsync(
         GenerationRequest request, string? initPath, string workFolder, int seed, CancellationToken ct, string promptHint = "")
     {
         var engine = request.Engine;
@@ -127,10 +176,11 @@ public sealed class SdCppGenerator : IImageGenerator
 
         // ArgumentList keeps the prompt intact (quotes, punctuation) with no shell quoting involved.
         void Add(params string[] a) { foreach (var s in a) psi.ArgumentList.Add(s); }
-        Add("--diffusion-model", EngineStore.PathOf(EngineStore.ModelFor(engine)));
-        Add("--llm", EngineStore.PathOf(Engines.TextEncoder));
-        Add("--vae", EngineStore.PathOf(engine.Vae));
-        Add("-p", promptHint.Length > 0 && MentionsPerson(request.Prompt) ? $"{request.Prompt} {promptHint}" : request.Prompt);
+        Add(ModelArgs(engine).ToArray());
+        // Klein (guidance 1.0) ignores negatives, so they are only sent where they act.
+        if (request.Negative.Length > 0 && engine.Guidance > 1.0f)
+            Add("-n", request.Negative);
+        Add("-p", FinalPrompt(request, promptHint));
         Add("--cfg-scale", engine.Guidance.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("--steps", engine.Steps.ToString());
         Add("-s", seed.ToString());

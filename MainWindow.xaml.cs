@@ -42,10 +42,8 @@ public sealed partial class MainWindow : Window
         "None",
         "3D Render",
         "Anime",
-        "Art Deco Poster",
         "Art Nouveau",
         "Batik",
-        "Black & White",
         "Blueprint",
         "Cartoon",
         "Cave Painting",
@@ -56,7 +54,6 @@ public sealed partial class MainWindow : Window
         "Crayon Drawing",
         "Cross-Stitch",
         "Crystal Glass",
-        "Cubist",
         "Cyberpunk",
         "Dark Fantasy",
         "Embroidery",
@@ -64,24 +61,19 @@ public sealed partial class MainWindow : Window
         "Fantasy Art",
         "Felt Craft",
         "Film Noir",
-        "Futuristic",
-        "Glitch Art",
         "Gouache Painting",
         "Graphic Oil",
         "Greek Vase Painting",
+        "Greyscale",
         "Horror",
         "Icon",
-        "Illuminated Manuscript",
         "Impressionist",
         "Ink Wash",
-        "Kirigami",
         "Line Art",
         "Linocut",
         "Lithophane",
         "Low Poly",
-        "Madhubani",
         "Marker Illustration",
-        "Medieval Tapestry",
         "Mosaic",
         "Oil Painting",
         "Origami",
@@ -89,7 +81,6 @@ public sealed partial class MainWindow : Window
         "Paper Quilling",
         "Papercut Shadow Box",
         "Pencil Sketch",
-        "Persian Miniature",
         "Photorealistic",
         "Pixel Art",
         "Pointillism",
@@ -104,13 +95,9 @@ public sealed partial class MainWindow : Window
         "Stained Glass",
         "Steampunk",
         "Surrealism",
-        "Synthwave",
-        "Tarot Card",
         "Topographic Map",
         "Tribal",
-        "Vaporwave",
         "Vintage Photo",
-        "Vintage Travel Poster",
         "Voxel Art",
         "Watercolor",
         "X-Ray",
@@ -128,6 +115,7 @@ public sealed partial class MainWindow : Window
         EngineStore.UseSmallModel = gpu.DedicatedVideoMemoryBytes > 0
             && gpu.DedicatedVideoMemoryGigabytes < Engines.SmallModelBelowGigabytes;
         InitializeEngineOptions();
+        RefreshStyleList();
         InitializeResolutionOptions();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1160, 1090));
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
@@ -138,6 +126,7 @@ public sealed partial class MainWindow : Window
             DispatcherQueue.TryEnqueue(RefreshAspectDependentLayout);
             DispatcherQueue.TryEnqueue(RefreshHeaderSecondLine);
         };
+        Closed += (_, _) => SdServerHost.Shutdown();
         AppWindow.Changed += (_, args) =>
         {
             if (args.DidSizeChange)
@@ -146,13 +135,13 @@ public sealed partial class MainWindow : Window
     }
 
     // Finishing steps that prompts alone cannot enforce (see README, Design notes): the look is applied to the
-    // pixels. Black & White, Film Noir, Zentangle, Pencil Sketch and Scratchboard are true grayscale; Blueprint
+    // pixels. Greyscale, Film Noir, Zentangle, Pencil Sketch and Scratchboard are true grayscale; Blueprint
     // keeps everything blue and white (the model draws animals in full color otherwise).
     private static async Task<byte[]> ApplyFinishingStepAsync(string style, byte[] bytes)
     {
         switch (style)
         {
-            case "Black & White" or "Film Noir" or "Zentangle" or "Pencil Sketch" or "Scratchboard":
+            case "Greyscale" or "Film Noir" or "Zentangle" or "Pencil Sketch" or "Scratchboard":
                 return await PngGrayscale.ConvertAsync(bytes);
             case "Pixel Art":
                 return await PngPixelate.ConvertAsync(bytes);
@@ -165,6 +154,17 @@ public sealed partial class MainWindow : Window
             default:
                 return bytes;
         }
+    }
+
+    // Styles an engine cannot draw well are hidden while it is selected; the pick is kept when still offered, else back to None.
+    private void RefreshStyleList()
+    {
+        if (StyleComboBox is null || ModelComboBox is null || ModelComboBox.SelectedItem is null) return;
+        var engineId = SelectedEngine.Id;
+        var previous = SelectedStyle;
+        var offered = StyleNames.Where(s => EngineStyles.IsOfferedOn(engineId, s)).ToArray();
+        StyleComboBox.ItemsSource = offered;
+        StyleComboBox.SelectedItem = offered.Contains(previous) ? previous : "None";
     }
 
     private string SelectedStyle => StyleComboBox.SelectedItem?.ToString() ?? "None";
@@ -492,6 +492,7 @@ public sealed partial class MainWindow : Window
     private void ModelComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         RefreshResolutionOptions();
+        RefreshStyleList();
         if (NewVariationHintText is null)
             return;
         RefreshHeaderSecondLine();
@@ -631,7 +632,7 @@ public sealed partial class MainWindow : Window
             }
 
             await _imageGenerator.GenerateAsync(
-                new GenerationRequest(plan.Engine, plan.FullPrompt, plan.Width, plan.Height, SdCppGenerator.BatchSize),
+                new GenerationRequest(plan.Engine, plan.FullPrompt, plan.Width, plan.Height, SdCppGenerator.BatchSize, Negative: plan.Negative),
                 statusCallback, OnImageAsync, progressFillCallback);
 
             var upscaleTarget = UpscaleTargetLongEdge;
@@ -732,7 +733,7 @@ public sealed partial class MainWindow : Window
             var (srcWidth, srcHeight) = await PngSanity.GetPixelSizeAsync(sourceBytes);
 
             var images = await _imageGenerator.GenerateAsync(
-                new GenerationRequest(plan.Engine, plan.FullPrompt, srcWidth, srcHeight, 1, sourceBytes, VaryStrength),
+                new GenerationRequest(plan.Engine, plan.FullPrompt, srcWidth, srcHeight, 1, sourceBytes, VaryStrength, plan.Negative),
                 statusCallback, onImage: null, progressFillCallback);
 
             if (images.Count == 0 || images[0] is not { } varied)
@@ -777,7 +778,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private sealed record GenerationPlan(EngineDefinition Engine, string FullPrompt, int Width, int Height);
+    private sealed record GenerationPlan(EngineDefinition Engine, string FullPrompt, int Width, int Height, string Negative);
 
     private GenerationPlan BuildGenerationPlan(string userPrompt, string style, string? aspectChoiceOverride = null)
     {
@@ -789,7 +790,7 @@ public sealed partial class MainWindow : Window
         // A New Variation can carry another aspect ratio than the picker shows: keep it inside the pixel budget.
         while ((long)width * height > EngineStore.MaxNativePixelsFor(engine) && edge > 256)
             (width, height) = ComputeDimensions(edge -= 64, aspectChoice);
-        return new GenerationPlan(engine, EngineStyles.Build(engine.Id, userPrompt, style), width, height);
+        return new GenerationPlan(engine, EngineStyles.Build(engine.Id, userPrompt, style), width, height, EngineStyles.BuildNegative(engine.Id, style));
     }
 
     private void SetControlsEnabled(bool enabled)
@@ -1028,17 +1029,9 @@ public sealed partial class MainWindow : Window
             "Cave Painting" => "Cave painting — ochre and charcoal figures and handprints painted on rough rock",
             "Surrealism" => "Surrealism — dreamlike impossible scale, floating and bent objects, eerie calm",
             "Marker Illustration" => "Marker illustration — streaky felt-tip strokes, thick outlines, white paper showing through",
-            "Vintage Travel Poster" => "Vintage travel poster — flat simplified shapes in a limited warm palette, textured print",
             "Greek Vase Painting" => "Greek vase painting — black silhouette figures with scratched details on orange terracotta",
-            "Illuminated Manuscript" => "Illuminated manuscript — gold leaf, jewel pigments and ornate vine borders on parchment",
-            "Madhubani" => "Madhubani — bold outlines, flat bright color and dense folk patterns filling every space",
-            "Medieval Tapestry" => "Medieval tapestry — woven wool threads, flat stylized figures and a leafy border",
-            "Persian Miniature" => "Persian miniature — jewel colors and gold, tiny detail, patterned flat perspective",
             "Psychedelic Poster" => "Psychedelic poster — swirling shapes and vibrating clashing colors, 1960s style",
-            "Tarot Card" => "Tarot card — ornate border and symbolic illustration in vintage woodcut and watercolor",
-            "Vaporwave" => "Vaporwave — pastel pink and cyan gradients, retro computer graphics, grid horizon",
             "Lithophane" => "Lithophane — carved translucent white relief glowing from behind, soft warm gradations",
-            "Glitch Art" => "Glitch art — RGB channel splits, scan-line shifts and pixel corruption, neon colors",
             "Porcelain" => "Porcelain — glossy white glazed ceramic hand-painted in blue cobalt patterns",
             "Batik" => "Batik — wax-resist dyed cloth, bold flowing outlines, rich layered dye colors",
             "Cross-Stitch" => "Cross-stitch — tiny X stitches of colored thread on cream aida cloth",
@@ -1049,13 +1042,10 @@ public sealed partial class MainWindow : Window
             "Photorealistic" => "Real photograph — natural light, true skin texture and pores, no painted look",
             "Pixel Art" => "16-bit RPG pixel art — clean hard pixels, limited palette",
             "3D Render" => "Stylized 3D animated-film look — smooth rounded shapes, saturated color",
-            "Futuristic" => "Clean sci-fi — chrome, blue-white light, sleek tech (not neon cyberpunk)",
-            "Black & White" => "Sharp monochrome photo — full subject in scene, rich grayscale",
+            "Greyscale" => "Greyscale photo — the full range of grey tones, no color",
             "Vintage Photo" => "Yellowed film — grain, scratches, light leaks",
             "Cyberpunk" => "Neon night city — rain, holograms, magenta/cyan dystopia",
-            "Cubist" => "Cubist — geometric facets, abstract planes, fragmented form",
             "Ink Wash" => "Chinese ink wash / sumi-e — soft washes, brush calligraphy",
-            "Kirigami" => "Kirigami — cut-and-fold paper, 3D Japanese precision",
             "Line Art" => "Line art — sleek minimalist vector outlines",
             "Film Noir" => "Film noir — high-contrast mono, 1940s dramatic shadows",
             "Impressionist" => "Impressionist — loose brushwork, light over form",
@@ -1077,8 +1067,6 @@ public sealed partial class MainWindow : Window
             "Colored Pencil" => "Colored pencil — waxy layered strokes on textured paper",
             "Art Nouveau" => "Art Nouveau — flowing lines, ornate floral borders, Mucha-style flat color",
             "Gouache Painting" => "Gouache — flat opaque matte paint, muted palette, mid-century illustration",
-            "Art Deco Poster" => "Art Deco poster — black and gold geometry, sunburst rays, 1920s glamour",
-            "Synthwave" => "Synthwave — neon purple and pink sunset, glowing grid, 1980s retro",
             "Low Poly" => "Low poly — the scene built from flat-shaded triangle facets",
             "Voxel Art" => "Voxel art — the scene built from small cubes, like blocky 3D pixels",
             "Blueprint" => "Blueprint — thin white lines on blue drafting paper, grid and measurement ticks",
