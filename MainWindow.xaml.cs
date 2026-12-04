@@ -632,7 +632,7 @@ public sealed partial class MainWindow : Window
             }
 
             await _imageGenerator.GenerateAsync(
-                new GenerationRequest(plan.Engine, plan.FullPrompt, plan.Width, plan.Height, SdCppGenerator.BatchSize, Negative: plan.Negative),
+                new GenerationRequest(plan.Engine, plan.FullPrompt, plan.Width, plan.Height, SdCppGenerator.BatchSize, Negative: plan.Negative, Guidance: plan.Guidance),
                 statusCallback, OnImageAsync, progressFillCallback);
 
             var upscaleTarget = UpscaleTargetLongEdge;
@@ -733,7 +733,7 @@ public sealed partial class MainWindow : Window
             var (srcWidth, srcHeight) = await PngSanity.GetPixelSizeAsync(sourceBytes);
 
             var images = await _imageGenerator.GenerateAsync(
-                new GenerationRequest(plan.Engine, plan.FullPrompt, srcWidth, srcHeight, 1, sourceBytes, VaryStrength, plan.Negative),
+                new GenerationRequest(plan.Engine, plan.FullPrompt, srcWidth, srcHeight, 1, sourceBytes, VaryStrength, plan.Negative, plan.Guidance),
                 statusCallback, onImage: null, progressFillCallback);
 
             if (images.Count == 0 || images[0] is not { } varied)
@@ -778,7 +778,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private sealed record GenerationPlan(EngineDefinition Engine, string FullPrompt, int Width, int Height, string Negative);
+    private sealed record GenerationPlan(EngineDefinition Engine, string FullPrompt, int Width, int Height, string Negative, float Guidance);
 
     private GenerationPlan BuildGenerationPlan(string userPrompt, string style, string? aspectChoiceOverride = null)
     {
@@ -790,7 +790,7 @@ public sealed partial class MainWindow : Window
         // A New Variation can carry another aspect ratio than the picker shows: keep it inside the pixel budget.
         while ((long)width * height > EngineStore.MaxNativePixelsFor(engine) && edge > 256)
             (width, height) = ComputeDimensions(edge -= 64, aspectChoice);
-        return new GenerationPlan(engine, EngineStyles.Build(engine.Id, userPrompt, style), width, height, EngineStyles.BuildNegative(engine.Id, style));
+        return new GenerationPlan(engine, EngineStyles.Build(engine.Id, userPrompt, style), width, height, EngineStyles.BuildNegative(engine.Id, style), EngineStyles.GuidanceFor(engine.Id, style, engine.Guidance));
     }
 
     private void SetControlsEnabled(bool enabled)

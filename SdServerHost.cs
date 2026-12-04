@@ -76,16 +76,17 @@ public static class SdServerHost
     private static async Task<byte[]> PostAsync(GenerationRequest request, string prompt, int seed, CancellationToken ct)
     {
         var engine = request.Engine;
+        var guidance = request.Guidance ?? engine.Guidance;
         var body = new Dictionary<string, object?>
         {
             ["prompt"] = prompt,
             ["width"] = request.Width,
             ["height"] = request.Height,
             ["steps"] = engine.Steps,
-            ["cfg_scale"] = engine.Guidance,
+            ["cfg_scale"] = guidance,
             ["seed"] = seed,
         };
-        if (request.Negative.Length > 0 && engine.Guidance > 1.0f)
+        if (request.Negative.Length > 0 && guidance > 1.0f)
             body["negative_prompt"] = request.Negative;
 
         var route = "txt2img";

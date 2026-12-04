@@ -11,7 +11,8 @@ public sealed record GenerationRequest(
     int Count,
     byte[]? InitImage = null,
     float Strength = 0.62f,
-    string Negative = "");
+    string Negative = "",
+    float? Guidance = null);
 
 public interface IImageGenerator
 {
@@ -178,10 +179,11 @@ public sealed class SdCppGenerator : IImageGenerator
         void Add(params string[] a) { foreach (var s in a) psi.ArgumentList.Add(s); }
         Add(ModelArgs(engine).ToArray());
         // Klein (guidance 1.0) ignores negatives, so they are only sent where they act.
-        if (request.Negative.Length > 0 && engine.Guidance > 1.0f)
+        var guidance = request.Guidance ?? engine.Guidance;
+        if (request.Negative.Length > 0 && guidance > 1.0f)
             Add("-n", request.Negative);
         Add("-p", FinalPrompt(request, promptHint));
-        Add("--cfg-scale", engine.Guidance.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add("--cfg-scale", guidance.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("--steps", engine.Steps.ToString());
         Add("-s", seed.ToString());
         Add("-W", request.Width.ToString(), "-H", request.Height.ToString());

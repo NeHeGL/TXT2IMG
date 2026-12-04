@@ -81,6 +81,7 @@ public static class EngineStyles
     // table text on Klein. Keep this list short: the shared text should stay the default.
     private static readonly Dictionary<string, (string Text, bool ArtworkFirst)> SdxlOverrides = new()
     {
+        ["Colored Pencil"] = new("a hand-drawn colored pencil drawing, bold scribbled pencil strokes you can see one by one, diagonal hatching and crosshatching in many colors, white paper showing between the strokes, rough outlines drawn in pencil, simple shapes, like an artist's sketchbook page, no smooth blending, not a photo, no text, no letters, no signature, no watermark", false),
         ["Art Nouveau"] = new("Art Nouveau poster illustration, the requested subject in the center surrounded by flowing curved lines, lilies, irises, vines and an ornate arched floral border, flat muted colors of sage green, ochre, dusty rose and cream with dark outlines, elegant decorative design, not a photo, no text, no letters, no signature, no watermark", false),
     };
 
@@ -89,6 +90,7 @@ public static class EngineStyles
     private static readonly Dictionary<string, string> Negatives = new()
     {
         ["Greyscale"] = "color, sepia",
+        ["Colored Pencil"] = "photograph, smooth, blended, airbrushed, digital painting, realistic, fine detail, 3d render, oil painting",
         ["Cave Painting"] = "crowd, many figures, many animals, hunters, group of people, red wall, orange wall",
         ["Art Nouveau"] = "woman, girl, female figure, face, portrait",
         ["Porcelain"] = "photograph, plate, real scenery",
@@ -118,6 +120,47 @@ public static class EngineStyles
 
     public static bool IsOfferedOn(string engineId, string style) =>
         engineId == Engines.Sdxl.Id ? !SdxlUnavailable.Contains(style) : !KleinUnavailable.Contains(style);
+
+    /// <summary>Per-style guidance (CFG) for SDXL, picked by eye from a sweep of every style at 1.0 to 3.5 (2.0 elsewhere). Higher CFG
+    /// follows the prompt harder (more contrast and scene detail); lower lets the style apply more evenly. Klein always uses 1.0.</summary>
+    private static readonly Dictionary<string, float> SdxlGuidance = new()
+    {
+        ["3D Render"] = 1.5f,
+        ["Art Nouveau"] = 2.5f,
+        ["Batik"] = 1.5f,
+        ["Cartoon"] = 2.5f,
+        ["Cave Painting"] = 1.0f,
+        ["Comic Book"] = 2.5f,
+        ["Cross-Stitch"] = 2.5f,
+        ["Cyberpunk"] = 2.5f,
+        ["Dark Fantasy"] = 2.5f,
+        ["Embroidery"] = 2.5f,
+        ["Felt Craft"] = 2.5f,
+        ["Graphic Oil"] = 1.0f,
+        ["Greyscale"] = 1.5f,
+        ["Horror"] = 2.5f,
+        ["Impressionist"] = 2.5f,
+        ["Ink Wash"] = 2.5f,
+        ["Mosaic"] = 1.0f,
+        ["Paper Cut Collage"] = 2.5f,
+        ["Paper Quilling"] = 2.5f,
+        ["Papercut Shadow Box"] = 2.5f,
+        ["Pencil Sketch"] = 2.5f,
+        ["Photorealistic"] = 2.5f,
+        ["Pointillism"] = 2.5f,
+        ["Pop Art"] = 2.5f,
+        ["Porcelain"] = 2.5f,
+        ["Psychedelic Poster"] = 1.5f,
+        ["Soft Oil"] = 2.5f,
+        ["Steampunk"] = 1.5f,
+        ["Surrealism"] = 2.5f,
+        ["Tribal"] = 1.0f,
+        ["Vintage Photo"] = 2.5f,
+        ["Watercolor"] = 2.5f,
+    };
+
+    public static float GuidanceFor(string engineId, string style, float fallback) =>
+        engineId == Engines.Sdxl.Id ? SdxlGuidance.GetValueOrDefault(style, fallback) : fallback;
 
     public static string BuildNegative(string engineId, string style) =>
         engineId == Engines.Klein.Id ? "" : Negatives.GetValueOrDefault(style, "");
