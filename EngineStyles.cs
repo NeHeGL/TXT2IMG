@@ -81,6 +81,8 @@ public static class EngineStyles
         ["Tilt-Shift Miniature"] = ("tilt-shift photograph, selective focus with blurred top and bottom, scene looks like a tiny miniature model, saturated colors, high viewpoint, toy-like, no text, no letters, no signature, no watermark", false),
         ["Storybook Illustration"] = ("storybook illustration, ink outlines with soft watercolor washes, fairy-tale mood, warm gentle colors, hand-drawn picture book art, no text, no letters, no signature, no watermark", false),
         ["Coloring Book"] = ("coloring book page, clean thick black outlines on plain white paper, simple shapes, even line weight, no shading, no gray, no color fill, nothing filled in, no text, no letters, no signature, no watermark", false),
+        ["Underwater"] = ("underwater scene, the subject beneath the ocean surface, blue-green water, soft rays of sunlight from above, floating bubbles and particles, gentle light caustics, drifting seaweed and a few small fish in the distance, no text, no letters, no signature, no watermark", false),
+        ["Sci-Fi Tech"] = ("science fiction design, the subject rebuilt as advanced future technology, sleek smooth metal and white composite panels, glowing blue light seams, holographic interface details, clean studio lighting, high-tech concept art, no text, no letters, no signature, no watermark", false),
         ["Vintage Photo"] = ("aged vintage photograph, faded yellowed Kodak film, muted desaturated colors, warm sepia cast, heavy film grain, dust and scratches, worn old print, 1970s analog photo, no text, no letters, no signature, no watermark", false),
         ["Voxel Art"] = ("voxel art, the whole scene built from small cubes like blocky 3D pixels, cubic shapes, bright colors, soft isometric lighting, not a photo, no text, no letters, no signature, no watermark", false),
         ["Watercolor"] = ("watercolor painting, transparent washes of color bleeding together on white paper, loose wet brushwork, no text, no letters, no signature, no watermark", false),
@@ -119,22 +121,13 @@ public static class EngineStyles
     /// photo of a real object, so these are listed for Klein only; the style list hides them while SDXL is selected.</summary>
     private static readonly HashSet<string> SdxlUnavailable =
     [
-        "Baroque",
-        "Bauhaus Poster",
         "Blueprint",
-        "Cel-Shaded",
-        "Coloring Book",
         "Crystal Glass",
-        "Fauvism",
         "Lithophane",
-        "Retro Futurism",
         "Silhouette",
         "Stacked Papercut",
         "Stained Glass",
-        "Storybook Illustration",
-        "Tilt-Shift Miniature",
         "Topographic Map",
-        "VHS Analog",
         "X-Ray",
     ];
 
