@@ -72,6 +72,15 @@ public static class EngineStyles
         ["Topographic Map"] = ("A flat topographic map artwork seen straight on, the entire picture from edge to edge is made only of thin flowing contour lines in brown and green on cream map paper with a few small elevation marks, the subject shown by how the contour lines bend, the main subject, the ground, the sky and every object in the background are all made of it, simplified bold shapes with no smooth painted areas, no fine detail, no photographic detail, nothing photographed, no text, no letters, no signature, no watermark.", true),
         ["Tribal"] = ("tribal art style, bold geometric patterns, ancestral motifs, earth tones, hand-painted ethnic patterns, carved wood and woven textures, no text, no letters, no signature, no watermark", false),
         ["Ukiyo-e Woodblock"] = ("traditional ukiyo-e Japanese woodblock print, flat indigo and muted earth colors, decisive bold contour lines, patterned surfaces, visible carved woodgrain texture, balanced composition, no text, no letters, no signature, no watermark", false),
+        ["Baroque"] = ("Baroque painting, dramatic chiaroscuro lighting, deep dark background, strong light and shadow contrast, rich warm colors, dynamic diagonal composition, theatrical grandeur, oil on canvas, no text, no letters, no signature, no watermark", false),
+        ["Fauvism"] = ("Fauvism painting, bold unnatural saturated colors, flat simplified forms, thick expressive brushstrokes, emotion over realism, bright pure color blocks, no text, no letters, no signature, no watermark", false),
+        ["Retro Futurism"] = ("retro futurism poster illustration, optimistic mid-century science fiction, rounded chrome forms, atomic age design, teal orange and cream palette, clean flat shading, no text, no letters, no signature, no watermark", false),
+        ["VHS Analog"] = ("VHS videotape still, analog lo-fi look, scan lines, color bleed, soft blur, tracking noise, faded colors, 1980s home video, no text, no letters, no signature, no watermark", false),
+        ["Cel-Shaded"] = ("cel-shaded illustration, flat color areas with hard-edged shadows, bold dark outlines, like a 3D model rendered as a cartoon, bright simple colors, no text, no letters, no signature, no watermark", false),
+        ["Bauhaus Poster"] = ("Bauhaus poster design, primary red yellow blue with black and cream, bold geometric shapes, asymmetric grid layout, clear hierarchy, flat modernist graphic design, no text, no letters, no signature, no watermark", false),
+        ["Tilt-Shift Miniature"] = ("tilt-shift photograph, selective focus with blurred top and bottom, scene looks like a tiny miniature model, saturated colors, high viewpoint, toy-like, no text, no letters, no signature, no watermark", false),
+        ["Storybook Illustration"] = ("storybook illustration, ink outlines with soft watercolor washes, fairy-tale mood, warm gentle colors, hand-drawn picture book art, no text, no letters, no signature, no watermark", false),
+        ["Coloring Book"] = ("coloring book page, clean thick black outlines on plain white paper, simple shapes, even line weight, no shading, no gray, no color fill, nothing filled in, no text, no letters, no signature, no watermark", false),
         ["Vintage Photo"] = ("aged vintage photograph, faded yellowed Kodak film, muted desaturated colors, warm sepia cast, heavy film grain, dust and scratches, worn old print, 1970s analog photo, no text, no letters, no signature, no watermark", false),
         ["Voxel Art"] = ("voxel art, the whole scene built from small cubes like blocky 3D pixels, cubic shapes, bright colors, soft isometric lighting, not a photo, no text, no letters, no signature, no watermark", false),
         ["Watercolor"] = ("watercolor painting, transparent washes of color bleeding together on white paper, loose wet brushwork, no text, no letters, no signature, no watermark", false),
@@ -110,13 +119,22 @@ public static class EngineStyles
     /// photo of a real object, so these are listed for Klein only; the style list hides them while SDXL is selected.</summary>
     private static readonly HashSet<string> SdxlUnavailable =
     [
+        "Baroque",
+        "Bauhaus Poster",
         "Blueprint",
+        "Cel-Shaded",
+        "Coloring Book",
         "Crystal Glass",
+        "Fauvism",
         "Lithophane",
+        "Retro Futurism",
         "Silhouette",
         "Stacked Papercut",
         "Stained Glass",
+        "Storybook Illustration",
+        "Tilt-Shift Miniature",
         "Topographic Map",
+        "VHS Analog",
         "X-Ray",
     ];
 
