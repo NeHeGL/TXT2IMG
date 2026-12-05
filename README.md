@@ -8,7 +8,16 @@ TXT2IMG turns a text prompt into images on your own graphics card, with 76 hand-
 
 ---
 
-<p align="center"><img src="app_image.jpg" width="500" alt="TXT2IMG: prompt, model, style, aspect ratio, resolution and upscale controls above a large preview and five results"></p>
+<p align="center"><img src="app_image.jpg" width="640" alt="TXT2IMG: prompt, model, style, aspect ratio, resolution and upscale controls above a large preview and five results"></p>
+
+<p align="center"><b>Two models, one app. Every picture below was made in TXT2IMG, one prompt per tile.</b></p>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><b>FLUX.2 Klein</b><br>sharp, precise, convincing materials<br><img src="docs/showcase-klein.jpg" alt="Sixteen FLUX.2 Klein images in different styles: X-ray dog, wax fruit bowl, voxel lighthouse, underwater girl, tilt-shift town, felt boat, embroidered fisherman, glass fruit bowl and more"></td>
+    <td align="center" width="50%"><b>SDXL</b><br>rich, painterly, dramatic<br><img src="docs/showcase-sdxl.jpg" alt="Sixteen SDXL images in different styles: X-ray dog, wax fruit bowl, voxel lighthouse, underwater girl, felt boat, stained glass lighthouse, lithophane bear and more"></td>
+  </tr>
+</table>
 
 ---
 
@@ -38,13 +47,7 @@ Most image generators make you pick one model and live with its personality. TXT
 
 The same prompt looks genuinely different on each engine, so when one model misses, the other often nails it. Each style is worded and tested separately for each model, because the two read style words differently.
 
-**What Klein can do** (every image below was made in this app, one prompt per tile):
-
-<p align="center"><img src="docs/showcase-klein.jpg" width="800" alt="Sixteen FLUX.2 Klein images in different styles: X-ray dog, wax fruit bowl, voxel lighthouse, underwater girl, tilt-shift town, felt boat, embroidered fisherman, glass fruit bowl and more"></p>
-
-**What SDXL can do:**
-
-<p align="center"><img src="docs/showcase-sdxl.jpg" width="800" alt="Sixteen SDXL images in different styles: X-ray dog, wax fruit bowl, voxel lighthouse, underwater girl, felt boat, stained glass lighthouse, lithophane bear and more"></p>
+See the pictures at the top of this page: the same sixteen ideas, drawn once by each model.
 
 ---
 
