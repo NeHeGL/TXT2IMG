@@ -178,7 +178,7 @@ public sealed class SdCppGenerator : IImageGenerator
         // ArgumentList keeps the prompt intact (quotes, punctuation) with no shell quoting involved.
         void Add(params string[] a) { foreach (var s in a) psi.ArgumentList.Add(s); }
         Add(ModelArgs(engine).ToArray());
-        // Klein (guidance 1.0) ignores negatives, so they are only sent where they act.
+        // Klein is given no negatives (EngineStyles.BuildNegative returns empty for it), so they are only sent where they act.
         var guidance = request.Guidance ?? engine.Guidance;
         if (request.Negative.Length > 0 && guidance > 1.0f)
             Add("-n", request.Negative);

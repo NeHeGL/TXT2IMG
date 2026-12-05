@@ -22,7 +22,7 @@ If you don't already have it (most Windows 11 PCs do, from other WinUI apps), in
 
 - **Local generation** — prompts and images stay on your PC; the only network use is the one-time model download on first use
 - **Two engines, picked in the app** — **FLUX.2 Klein 4B** (Apache-2.0) and **SDXL (DreamShaper XL Lightning)** (OpenRAIL++-M); each downloads on first use, with no sign-in (see [Models](#models))
-- **77 style presets** — alphabetized in the dropdown, each with a live description, worded and tested (see [Styles](#styles))
+- **76 style presets** — alphabetized in the dropdown, each with a live description, worded and tested (see [Styles](#styles))
 - **Styles that suit the engine** — a few styles only work properly on one engine, so the style list hides the others: Stacked Papercut, Topographic Map and X-Ray are Klein-only; Cross-Stitch and Pixel Art are SDXL-only
 - **Aspect ratio picker** — Square, Landscape/Portrait 16:9, Landscape/Portrait 4:3 (defaults to Landscape 16:9)
 - **Resolution** — real display sizes: **240p, 480p, 720p, 1080p** and **2K**, shown only when the picture stays within the clean native range (about 3.7 megapixels), so 2K appears for 16:9 and 9:16 but not for square or 4:3; larger sizes come from Upscale. The largest sizes were tested with the card limited to 12, 16 and 24 GB of free memory as well as the full 32 GB. Cards under 10 GB (4-bit model) stop at 1080p, because with 8 GB free anything larger spilled into system RAM and took about 200 s instead of 9 s
@@ -58,7 +58,7 @@ The style presets are the heart of this app. Each style is a short, plain-langua
 
 ## Models
 
-Two open models run locally through [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (Vulkan). **FLUX.2 Klein 4B** (4 steps, sharp, strong prompt following) is about 7 GB, and cards under 10 GB of VRAM get the 4-bit file. **SDXL (DreamShaper XL Lightning)** (6 steps, rich detailed artwork styles) is one 6.9 GB file that includes its own text encoders and VAE, drawn at about 1 MP (bigger pictures come from the Upscale picker). Each downloads the first time you pick it and generate, into `%LocalAppData%\TXT2IMG\Engines\`, with no account or login.
+Two open models run locally through [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (Vulkan). **FLUX.2 Klein 4B** (8 steps, CFG 1.2, sharp, strong prompt following) is about 7 GB, and cards under 10 GB of VRAM get the 4-bit file. **SDXL (DreamShaper XL Lightning)** (6 steps, rich detailed artwork styles) is one 6.9 GB file that includes its own text encoders and VAE, drawn at about 1 MP (bigger pictures come from the Upscale picker). Each downloads the first time you pick it and generate, into `%LocalAppData%\TXT2IMG\Engines\`, with no account or login.
 
 Everything the app downloads is free to use, with no gated download or sign-in: Klein 4B (Apache-2.0), the Qwen3-4B text encoder (Apache-2.0), stable-diffusion.cpp (MIT), the Real-ESRGAN upscaler (BSD-3-Clause) and DreamShaper XL Lightning (CreativeML OpenRAIL++-M, which allows commercial use but carries use-based restrictions, unlike the others). Models with a non-commercial license were left out on purpose.
 

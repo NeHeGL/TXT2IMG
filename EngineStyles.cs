@@ -76,7 +76,6 @@ public static class EngineStyles
         ["Fauvism"] = ("Fauvism painting, bold unnatural saturated colors, flat simplified forms, thick expressive brushstrokes, emotion over realism, bright pure color blocks, no text, no letters, no signature, no watermark", false),
         ["Retro Futurism"] = ("retro futurism poster illustration, optimistic mid-century science fiction, rounded chrome forms, atomic age design, teal orange and cream palette, clean flat shading, no text, no letters, no signature, no watermark", false),
         ["VHS Analog"] = ("VHS videotape still, analog lo-fi look, scan lines, color bleed, soft blur, tracking noise, faded colors, 1980s home video, no text, no letters, no signature, no watermark", false),
-        ["Cel-Shaded"] = ("cel-shaded illustration, flat color areas with hard-edged shadows, bold dark outlines, like a 3D model rendered as a cartoon, bright simple colors, no text, no letters, no signature, no watermark", false),
         ["Bauhaus Poster"] = ("Bauhaus poster design, primary red yellow blue with black and cream, bold geometric shapes, asymmetric grid layout, clear hierarchy, flat modernist graphic design, no text, no letters, no signature, no watermark", false),
         ["Tilt-Shift Miniature"] = ("tilt-shift photograph, selective focus with blurred top and bottom, scene looks like a tiny miniature model, saturated colors, high viewpoint, toy-like, no text, no letters, no signature, no watermark", false),
         ["Storybook Illustration"] = ("storybook illustration, ink outlines with soft watercolor washes, fairy-tale mood, warm gentle colors, hand-drawn picture book art, no text, no letters, no signature, no watermark", false),
@@ -96,6 +95,7 @@ public static class EngineStyles
     // table text on Klein. Keep this list short: the shared text should stay the default.
     private static readonly Dictionary<string, (string Text, bool ArtworkFirst)> SdxlOverrides = new()
     {
+        ["Greek Vase Painting"] = new("drawn as ancient Greek black-figure pottery art: solid black silhouettes with fine scratched line details on orange terracotta clay, flat side view, only the subject itself is drawn, every building, boat or object shown in black-figure style, decorative meander border around the edge, no pot, no jar, no amphora, no text, no letters, no signature, no watermark", false),
         ["Icon"] = new("a single large logo icon, one bold flat vector silhouette filling the center of the frame, one single object only, minimal geometric design, solid limited color palette, plain background, logo-like simplicity, no text, no letters, no signature, no watermark", false),
         ["Paper Cut Collage"] = new("A flat paper cut collage picture seen straight on, made of flat layered torn and cut colored and patterned paper pieces glued down and overlapping like a patchwork, showing only the requested subject as a clearly recognizable picture with its typical details, large in the center of the frame, a plain paper background around it, simple flat shapes, thin shadows only at the paper edges, visible paper texture, handmade paper craft, nothing photographed.", true),
         ["Paper Sculpture"] = new("A sculpted 3D paper diorama in one rectangular shallow white paper box with four short straight sides, seen from above at a three-quarter angle looking down into the box, one single large main subject sculpted from stacked, curled and rounded white and pastel paper standing in the middle, small paper details filling the rest of the box floor, no tall back wall, sculpted soft paper shapes with depth, handmade paper texture, soft cast shadows, tactile paper craft model, plain light background around the box", false),
@@ -110,6 +110,7 @@ public static class EngineStyles
     // gave every subject the same backdrop, styles Klein could not draw from the shared text).
     private static readonly Dictionary<string, (string Text, bool ArtworkFirst)> KleinOverrides = new()
     {
+        ["Crystal Glass"] = new("A miniature sculpture of that whole subject, every part of it carved from clear faceted crystal glass with sparkling refractions and light prisms, placed on a plain white surface, nothing photographed as a real scene", false),
         ["Mosaic"] = new("A flat Roman floor mosaic seen straight on, the picture built from thousands of small square stone tesserae in earthy colors with thin dark grout lines between every tile, every part of the picture including the subject and its background is made of tiles, filling the whole frame edge to edge, nothing photographed.", true),
         ["Zentangle"] = new("A highly detailed ornate pen and ink Zentangle artwork on aged yellowed tan paper, the whole scene and everything in it drawn in fine line detail with dense cross-hatching, its surfaces and edges filled with tiny tangle patterns, the background packed with intricate repeating patterns of swirls, dots, scales, leaves and waves, black ink only, no color, flat and seen straight on, nothing photographed, no text, no letters, no signature, no watermark.", true),
         ["Anime"] = new("Japanese anime style, 2D anime illustration, manga art, clean thin dark outlines, flat cel shading, only people and animals have big expressive anime eyes, a simple painted anime background that matches the subject, studio anime still, drawn not photographic, no text, no letters, no signature, no watermark", false),
@@ -127,6 +128,7 @@ public static class EngineStyles
         ["Cave Painting"] = "crowd, many figures, many animals, hunters, group of people, red wall, orange wall",
         ["Art Nouveau"] = "woman, girl, female figure, face, portrait",
         ["Porcelain"] = "photograph, plate, real scenery",
+        ["Tilt-Shift Miniature"] = "hands, fingers, human hand, holding",
     };
 
     /// <summary>Styles one engine cannot draw convincingly (tested in the gallery review). SDXL treats "made of glass / porcelain / light" as a
