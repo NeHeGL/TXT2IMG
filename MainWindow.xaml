@@ -91,7 +91,7 @@
                                Foreground="{StaticResource SubtleTextBrush}" FontSize="11"
                                HorizontalAlignment="Center" />
                     <StackPanel Grid.Column="0" Grid.Row="1" VerticalAlignment="Center" Spacing="4">
-                        <TextBlock Text="Everything runs on this PC."
+                        <TextBlock Text="Everything runs locally (on this PC)."
                                    Foreground="{StaticResource SubtleTextBrush}" FontSize="12" />
                         <TextBlock x:Name="NewVariationHintText" Visibility="Collapsed"
                                    Text='New Variation: a new take on the selected image.'
