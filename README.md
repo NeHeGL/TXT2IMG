@@ -204,3 +204,9 @@ The models and the runtime are open source and credited here. Style wording was 
 - [DreamShaper XL Lightning](https://huggingface.co/Lykon/dreamshaper-xl-lightning) (Lykon, CreativeML OpenRAIL++-M), built on SDXL by Stability AI.
 - [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) runs the models.
 - [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) x4plus (BSD-3-Clause) for the upscale.
+
+## License
+
+Licensed under the **GNU General Public License v3.0** (GPL-3.0). Free to use and change; if you share a modified version, you must share its source under the same license. See [LICENSE](LICENSE).
+
+© 2026 Jeff Molofee
