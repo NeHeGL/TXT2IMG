@@ -121,6 +121,12 @@ Measured on an RTX 5090: 1080p takes about 7 seconds a picture and 2K about 10, 
 
 ## What's new
 
+### v2.0.3
+
+- Updated from .NET 8 to .NET 10 LTS. .NET 8 support ended on 2026-11-10; the download still includes everything it needs, so there is nothing new to install.
+
+### v2.0.0
+
 This release is a rebuild of the engine under the same simple app:
 
 - **Added FLUX.2 Klein 4B** next to SDXL, and replaced the old ONNX runtime with stable-diffusion.cpp (Vulkan) for both. You pick the model in the app and it downloads on first use.
