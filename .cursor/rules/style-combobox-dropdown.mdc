@@ -1,0 +1,32 @@
+---
+description: Keep the proven Style ComboBox dropdown wheel + placement fix; do not replace with Flyout/custom overlays.
+globs: MainWindow.xaml,MainWindow.xaml.cs
+alwaysApply: true
+---
+
+# Style ComboBox dropdown (do not regress)
+
+The Style list must stay a **WinUI `ComboBox`** with the GitHub/`origin/master` open handler. That combination is proven: popup sits on the Style box, mouse wheel scrolls one row per notch.
+
+## Required behavior (keep)
+
+In `ScrollableComboBox_DropDownOpened` (`MainWindow.xaml.cs`):
+
+1. Find the open popup’s `ScrollViewer`.
+2. `AddHandler(PointerWheelChanged, …, handledEventsToo: true)` on the **popup root** (items swallow the event; ancestor `+=` is not enough).
+3. `ChangeView` top on open.
+4. **One** deferred `AlignPopupTopToElement` (nudge `Popup.VerticalOffset` so the popup top meets the Style box).
+5. Wheel handler: one notch → one row via `ChangeView` (do not change selection).
+
+`StyleComboBox` in XAML: `MaxDropDownHeight="420"`, `DropDownOpened="ScrollableComboBox_DropDownOpened"`, `ItemContainerStyle="{StaticResource PointerOnlyComboBoxItemStyle}"`.
+
+## Do not
+
+- Replace with Flyout, DropDownButton, Button+overlay, or in-window fake menus — they look detached and/or lose wheel (WinUI #8764 / unpackaged).
+- Re-pin `VerticalOffset` on every scroll/`ViewChanged` — causes flicker.
+- Drop `AlignPopupTopToElement` while still forcing scroll-to-top — popup floats high (“detached”).
+- Use DropDownButton (missing `TabViewButtonBackground` in this unpackaged theme → XAML crash).
+
+## Why
+
+Unpackaged WinUI misreports the window inactive, so ComboBox wheel→ScrollViewer routing breaks; scrollbar drag still works. The popup-root `AddHandler` + `ChangeView` workaround fixes wheel. ComboBox also parks the popup on the selected row; scroll-to-top without one align leaves the shell floating — hence the single open-time align only.
