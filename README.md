@@ -121,6 +121,10 @@ Measured on an RTX 5090: 1080p takes about 7 seconds a picture and 2K about 10, 
 
 ## What's new
 
+### v2.0.4
+
+- Build clean-up: the engine's command-line arguments are built from plain arrays, which the Windows App SDK trimming tools fully support (no change in how the app works).
+
 ### v2.0.3
 
 - Updated from .NET 8 to .NET 10 LTS. .NET 8 support ended on 2026-11-10; the download still includes everything it needs, so there is nothing new to install.

@@ -121,13 +121,13 @@ public sealed class SdCppGenerator : IImageGenerator
         if (engine.Kind == EngineKind.Sdxl)
         {
             // One all-in-one checkpoint: text encoders and VAE are inside it.
-            args.AddRange(["-m", EngineStore.PathOf(EngineStore.ModelFor(engine))]);
+            args.AddRange(new[] { "-m", EngineStore.PathOf(EngineStore.ModelFor(engine)) });
         }
         else
         {
-            args.AddRange(["--diffusion-model", EngineStore.PathOf(EngineStore.ModelFor(engine))]);
-            args.AddRange(["--llm", EngineStore.PathOf(Engines.TextEncoder)]);
-            args.AddRange(["--vae", EngineStore.PathOf(engine.Vae!)]);
+            args.AddRange(new[] { "--diffusion-model", EngineStore.PathOf(EngineStore.ModelFor(engine)) });
+            args.AddRange(new[] { "--llm", EngineStore.PathOf(Engines.TextEncoder) });
+            args.AddRange(new[] { "--vae", EngineStore.PathOf(engine.Vae!) });
         }
         if (engine.SamplerArgs is { Length: > 0 })
             args.AddRange(engine.SamplerArgs);
