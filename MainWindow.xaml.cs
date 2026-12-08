@@ -262,7 +262,7 @@ public sealed partial class MainWindow : Window
     // dropdown normally relies on — the scrollbar shows and can be dragged, but the wheel does
     // nothing (see microsoft-ui-xaml#8764/#8161/#10480). Find the popup ScrollViewer on open and
     // apply wheel via ChangeView. AlignPopupTopToElement pins the popup to the Style box after
-    // scrolling the list to the top (same as origin/master).
+    // scrolling the list to the top (same as origin/main).
     private ScrollViewer? _dropdownScrollViewer;
     private UIElement? _dropdownWheelSource;
     private ComboBox? _dropdownOwner;

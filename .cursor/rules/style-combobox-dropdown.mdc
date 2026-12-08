@@ -6,7 +6,7 @@ alwaysApply: true
 
 # Style ComboBox dropdown (do not regress)
 
-The Style list must stay a **WinUI `ComboBox`** with the GitHub/`origin/master` open handler. That combination is proven: popup sits on the Style box, mouse wheel scrolls one row per notch.
+The Style list must stay a **WinUI `ComboBox`** with the GitHub/`origin/main` open handler. That combination is proven: popup sits on the Style box, mouse wheel scrolls one row per notch.
 
 ## Required behavior (keep)
 
