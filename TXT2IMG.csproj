@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWinUI>true</UseWinUI>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -34,7 +34,9 @@
        with an unhelpful "XamlParseException: XAML parsing failed." and no further detail. -->
   <Target Name="IncludeXbfInPublish" BeforeTargets="ComputeFilesToPublish">
     <ItemGroup>
-      <_CompiledXbf Include="$(MSBuildProjectDirectory)\bin\$(Configuration)\**\*.xbf" />
+      <!-- Only this build's output folder: older target-framework folders left under bin\ would
+           otherwise add a second copy of each file and fail the publish with NETSDK1152. -->
+      <_CompiledXbf Include="$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(OutDir)'))*.xbf" />
       <ResolvedFileToPublish Include="@(_CompiledXbf)">
         <RelativePath>%(Filename)%(Extension)</RelativePath>
       </ResolvedFileToPublish>

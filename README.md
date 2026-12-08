@@ -157,7 +157,7 @@ TXT2IMG is a one-person project and it gets better with other people's eyes.
 
 ## Building from source
 
-Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) with the Windows App SDK workload.
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) with the Windows App SDK workload.
 
 **To produce a distributable `.exe`** (the same self-contained build used for GitHub Releases), run **`build.bat`** from the project root; it publishes a Release, self-contained `win-x64` build to `publish\TXT2IMG.exe`.
 
@@ -167,7 +167,7 @@ Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) with
 dotnet build TXT2IMG.csproj
 ```
 
-It targets `net8.0-windows10.0.19041.0` with WinUI 3.
+It targets `net10.0-windows10.0.19041.0` with WinUI 3.
 
 ---
 

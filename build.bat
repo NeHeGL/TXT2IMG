@@ -4,12 +4,12 @@ title TXT2IMG - Build
 
 cd /d "%~dp0"
 
-rem -- the .NET 8 SDK: if it is missing, offer to install it with winget --
-dotnet --list-sdks 2>nul | findstr /b "8." >nul
+rem -- the .NET 10 SDK: if it is missing, offer to install it with winget --
+dotnet --list-sdks 2>nul | findstr /b "10." >nul
 if errorlevel 1 if not defined CI (
-    echo The .NET 8 SDK was not found.
+    echo The .NET 10 SDK was not found.
     choice /m "Install it now with winget"
-    if not errorlevel 2 winget install -e --id Microsoft.DotNet.SDK.8 --accept-package-agreements --accept-source-agreements
+    if not errorlevel 2 winget install -e --id Microsoft.DotNet.SDK.10 --accept-package-agreements --accept-source-agreements
     set "PATH=%ProgramFiles%\dotnet;%PATH%"
 )
 
@@ -22,8 +22,8 @@ echo.
 
 where dotnet >nul 2>&1
 if errorlevel 1 (
-    echo  [ERROR] .NET SDK not found. Install the .NET 8 SDK from:
-    echo          https://dotnet.microsoft.com/download/dotnet/8.0
+    echo  [ERROR] .NET SDK not found. Install the .NET 10 SDK from:
+    echo          https://dotnet.microsoft.com/download/dotnet/10.0
     if not defined CI pause
     exit /b 1
 )
