@@ -9,7 +9,7 @@ public static class Program
     {
         AppDomain.CurrentDomain.UnhandledException += (s, e) => CrashLog.ReportFatal(e.ExceptionObject as Exception);
 
-        var initResult = Bootstrap.TryInitialize(0x00020002, out var hresult);
+        var initResult = Bootstrap.TryInitialize(0x00020007, out var hresult);
         if (!initResult)
         {
             CrashLog.ReportFatal(new InvalidOperationException($"Windows App SDK Bootstrap.TryInitialize failed: 0x{hresult:X8}"));

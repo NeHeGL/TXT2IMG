@@ -121,6 +121,10 @@ Measured on an RTX 5090: 1080p takes about 7 seconds a picture and 2K about 10, 
 
 ## What's new
 
+### v2.0.5
+
+- Updated the Windows App SDK to 2.7, ONNX Runtime (used by Upscale) to 1.24.4 and Vortice.DXGI to 3.8.3. If TXT2IMG does not start, install the latest [Windows App SDK Runtime](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads) (2.7 or later).
+
 ### v2.0.4
 
 - Build clean-up: the engine's command-line arguments are built from plain arrays, which the Windows App SDK trimming tools fully support (no change in how the app works).
@@ -151,7 +155,7 @@ Earlier releases (v1.1.x) added the style system, the "New Variation" button, bl
 
 - Windows 10 or 11 (x64) and a graphics card with Vulkan support (NVIDIA, AMD or Intel). Tested from **8 GB to 32 GB** of video memory; 16 GB is the design target, and cards under 10 GB automatically get the smaller 4-bit Klein file.
 - About 8 to 12 GB of free disk per model (a one-time download that resumes if interrupted).
-- The [Windows App SDK Runtime](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads) 1.7+ if it is not already on your PC (see Download above).
+- The [Windows App SDK Runtime](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads) 2.7 or later if it is not already on your PC (see Download above).
 
 ---
 
