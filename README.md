@@ -29,8 +29,6 @@ TXT2IMG turns a text prompt into images on your own graphics card, with 76 hand-
 
 That is the whole setup. The first time you pick a model, the app downloads it for you (with a progress bar on the **Generate** button, and it resumes if interrupted). There is nothing else to install, no sign-in, and no gated downloads. After that, everything runs offline on your PC; your prompts and pictures never leave it.
 
-> Most Windows 11 PCs already have the small [Windows App SDK Runtime](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads) from other apps. If TXT2IMG does not start, install that one-time Microsoft redistributable (same idea as a VC++ Redistributable) and try again.
-
 ---
 
 ## Two models, one app
@@ -121,6 +119,10 @@ Measured on an RTX 5090: 1080p takes about 7 seconds a picture and 2K about 10, 
 
 ## What's new
 
+### v2.0.6
+
+- The Windows App SDK runtime now comes inside the download, so TXT2IMG starts on any Windows 10 or 11 PC without installing anything first.
+
 ### v2.0.5
 
 - Updated the Windows App SDK to 2.7, ONNX Runtime (used by Upscale) to 1.24.4 and Vortice.DXGI to 3.8.3. If TXT2IMG does not start, install the latest [Windows App SDK Runtime](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads) (2.7 or later).
@@ -155,7 +157,6 @@ Earlier releases (v1.1.x) added the style system, the "New Variation" button, bl
 
 - Windows 10 or 11 (x64) and a graphics card with Vulkan support (NVIDIA, AMD or Intel). Tested from **8 GB to 32 GB** of video memory; 16 GB is the design target, and cards under 10 GB automatically get the smaller 4-bit Klein file.
 - About 8 to 12 GB of free disk per model (a one-time download that resumes if interrupted).
-- The [Windows App SDK Runtime](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads) 2.7 or later if it is not already on your PC (see Download above).
 
 ---
 
@@ -187,7 +188,7 @@ It targets `net10.0-windows10.0.19041.0` with WinUI 3.
 
 ## Project layout
 
-- [Program.cs](Program.cs) / [App.xaml](App.xaml) / [App.xaml.cs](App.xaml.cs) — application entry point and Windows App SDK bootstrap
+- [Program.cs](Program.cs) / [App.xaml](App.xaml) / [App.xaml.cs](App.xaml.cs) — application entry point
 - [MainWindow.xaml](MainWindow.xaml) / [MainWindow.xaml.cs](MainWindow.xaml.cs) — main UI and generation flow
 - [Engines.cs](Engines.cs) — the model catalog: file URLs, sizes, steps, guidance and the native pixel budget
 - [EngineStore.cs](EngineStore.cs) — first-use download (resumable, size-checked) of the runtime, text encoder and model

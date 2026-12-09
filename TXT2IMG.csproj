@@ -10,7 +10,8 @@
     <OutputType>WinExe</OutputType>
     <WindowsPackageType>None</WindowsPackageType>
     <SelfContained>false</SelfContained>
-    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <!-- The Windows App SDK runtime ships inside the app folder, so nothing has to be installed. -->
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>

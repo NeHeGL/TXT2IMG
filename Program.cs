@@ -1,21 +1,13 @@
-using Microsoft.Windows.ApplicationModel.DynamicDependency;
-
 namespace TXT2IMG;
 
 public static class Program
 {
+    // The Windows App SDK runtime is bundled with the app (WindowsAppSDKSelfContained), so there is no
+    // installed runtime to look for before starting.
     [STAThread]
     static void Main(string[] args)
     {
         AppDomain.CurrentDomain.UnhandledException += (s, e) => CrashLog.ReportFatal(e.ExceptionObject as Exception);
-
-        var initResult = Bootstrap.TryInitialize(0x00020007, out var hresult);
-        if (!initResult)
-        {
-            CrashLog.ReportFatal(new InvalidOperationException($"Windows App SDK Bootstrap.TryInitialize failed: 0x{hresult:X8}"));
-            Environment.Exit(hresult);
-            return;
-        }
 
         try
         {
@@ -31,10 +23,6 @@ public static class Program
         {
             CrashLog.ReportFatal(ex);
             throw;
-        }
-        finally
-        {
-            Bootstrap.Shutdown();
         }
     }
 }

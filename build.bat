@@ -29,7 +29,7 @@ if errorlevel 1 (
 )
 
 echo  [INFO] Publishing Release build (win-x64)...
-dotnet publish TXT2IMG.csproj -c Release -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=false -p:WindowsPackageType=None -o publish
+dotnet publish TXT2IMG.csproj -c Release -r win-x64 --self-contained true -p:WindowsPackageType=None -o publish
 if errorlevel 1 (
     echo.
     echo  [ERROR] Build failed. See errors above.
