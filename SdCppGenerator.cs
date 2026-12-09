@@ -58,6 +58,7 @@ public sealed class SdCppGenerator : IImageGenerator
             await EngineStore.EnsureAsync(engine, progress, cancellationToken);
             fill?.Report(1.0);
         }
+        EngineStore.EnsureVcRuntime();
 
         var workFolder = Path.Combine(Path.GetTempPath(), "TXT2IMG");
         Directory.CreateDirectory(workFolder);

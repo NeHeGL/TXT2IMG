@@ -119,6 +119,10 @@ Measured on an RTX 5090: 1080p takes about 7 seconds a picture and 2K about 10, 
 
 ## What's new
 
+### v2.0.7
+
+- The Visual C++ runtime now comes with the download and is placed next to the image engine, so pictures generate on PCs that never installed the Visual C++ Redistributable (before, the engine could not start there).
+
 ### v2.0.6
 
 - The Windows App SDK runtime now comes inside the download, so TXT2IMG starts on any Windows 10 or 11 PC without installing anything first.
