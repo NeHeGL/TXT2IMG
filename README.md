@@ -121,6 +121,10 @@ Measured on an RTX 5090: 1080p takes about 7 seconds a picture and 2K about 10, 
 
 ## What's new
 
+### v3.0.1
+
+- **Fixed:** the first-use message no longer reads "~0.0 GB" when only a small download is missing.
+
 ### v3.0.0
 
 - **One app for Windows, Linux and macOS**, with the interface rebuilt in [Avalonia](https://avaloniaui.net/). The Windows download is now one program plus the Microsoft runtime files.

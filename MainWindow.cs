@@ -526,8 +526,9 @@ public sealed class MainWindow : Window
         // Bold yellow — notice that the first Generate will download the model.
         FirstRunDownloadText.FontWeight = FontWeight.Bold;
         FirstRunDownloadText.Foreground = Hex("#FFFFE040");
-        FirstRunDownloadText.Text =
-            $"{SelectedEngine.DisplayName} downloads on first use (~{EngineStore.BytesMissing(SelectedEngine) / 1_000_000_000.0:0.0} GB).";
+        long missing = EngineStore.BytesMissing(SelectedEngine);
+        string size = missing >= 100_000_000 ? $"{missing / 1_000_000_000.0:0.0} GB" : $"{Math.Max(1, missing / 1_000_000)} MB";
+        FirstRunDownloadText.Text = $"{SelectedEngine.DisplayName} downloads on first use (~{size}).";
         FirstRunDownloadText.IsVisible = true;
         NewVariationHintText.IsVisible = false;
     }
