@@ -1,28 +1,49 @@
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
+
 namespace TXT2IMG;
+
+public sealed class App : Application
+{
+    public override void Initialize()
+    {
+        Styles.Add(new FluentTheme());
+        RequestedThemeVariant = ThemeVariant.Dark;
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.MainWindow = new MainWindow();
+        base.OnFrameworkInitializationCompleted();
+    }
+}
 
 public static class Program
 {
-    // The Windows App SDK runtime is bundled with the app (WindowsAppSDKSelfContained), so there is no
-    // installed runtime to look for before starting.
     [STAThread]
     static void Main(string[] args)
     {
         AppDomain.CurrentDomain.UnhandledException += (s, e) => CrashLog.ReportFatal(e.ExceptionObject as Exception);
+        // The image server must not outlive the app on any system.
+        AppDomain.CurrentDomain.ProcessExit += (s, e) => SdServerHost.Shutdown();
+        using var terminate = System.Runtime.InteropServices.PosixSignalRegistration.Create(
+            System.Runtime.InteropServices.PosixSignal.SIGTERM, _ => SdServerHost.Shutdown());
 
         try
         {
-            global::WinRT.ComWrappersSupport.InitializeComWrappers();
-            global::Microsoft.UI.Xaml.Application.Start(p =>
-            {
-                var context = new global::Microsoft.UI.Dispatching.DispatcherQueueSynchronizationContext(global::Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread());
-                global::System.Threading.SynchronizationContext.SetSynchronizationContext(context);
-                new App();
-            });
+            AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().StartWithClassicDesktopLifetime(args);
         }
         catch (Exception ex)
         {
             CrashLog.ReportFatal(ex);
             throw;
+        }
+        finally
+        {
+            SdServerHost.Shutdown();
         }
     }
 }

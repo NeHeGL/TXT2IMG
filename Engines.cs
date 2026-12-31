@@ -34,11 +34,16 @@ public static class Engines
 
     private const string RuntimeVersion = "master-1171-f93d45b";
 
-    // Vulkan build: runs on NVIDIA, AMD and Intel GPUs without any vendor SDK.
-    public static readonly EngineFile Runtime = new(
+    // Vulkan build on Windows and Linux (NVIDIA, AMD and Intel without any vendor SDK), Metal on Apple silicon.
+    public static readonly EngineFile Runtime = RuntimeFor(
+        OperatingSystem.IsWindows() ? ("win-vulkan-x64", 31_139_756)
+        : OperatingSystem.IsMacOS() ? ("Darwin-macOS-26.7.2-arm64", 43_224_837)
+        : ("Linux-Ubuntu-26.04-x86_64-vulkan", 44_876_731));
+
+    private static EngineFile RuntimeFor((string Name, long Bytes) build) => new(
         "runtime/runtime.zip",
-        $"https://github.com/leejet/stable-diffusion.cpp/releases/download/{RuntimeVersion}/sd-master-f93d45b-bin-win-vulkan-x64.zip",
-        31_139_756);
+        $"https://github.com/leejet/stable-diffusion.cpp/releases/download/{RuntimeVersion}/sd-master-f93d45b-bin-{build.Name}.zip",
+        build.Bytes);
 
     // Qwen3-4B (Apache-2.0) is the text encoder.
     public static readonly EngineFile TextEncoder = new(

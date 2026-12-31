@@ -1,34 +1,24 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
-using Microsoft.ML.OnnxRuntime;
-using Microsoft.ML.OnnxRuntime.Tensors;
-using Windows.Graphics.Imaging;
-using Windows.Storage.Streams;
-using System.Runtime.InteropServices.WindowsRuntime;
 
 namespace TXT2IMG;
 
 /// <summary>
-/// AI upscale after diffusion: Real-ESRGAN x4plus (BSD-3-Clause, official weights exported to ONNX) run in
-/// overlapping tiles on DirectML, then Fant-resized to the chosen long edge.
+/// AI upscale after diffusion: Real-ESRGAN x4plus (BSD-3-Clause, official weights) run by the image engine in tiles
+/// on the graphics card, then resized to the chosen long edge.
 /// </summary>
 public static class ImageUpscale
 {
-
-    private const string ModelUrl = "https://huggingface.co/SceneWorks/real-esrgan-onnx/resolve/main/real_esrgan_x4.onnx";
-    private const string ModelSha256 = "5c586662929cbc686c1a5c38d9c060dbdb4ea5863a1f7672b8c0761e6b89c033";
-    private const long ModelBytes = 67_051_616;
+    private const string ModelUrl = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth";
+    private const string ModelSha256 = "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1";
+    private const long ModelBytes = 67_040_989;
     private const int Scale = 4;
-
-    // Small tiles keep the upscaler's extra VRAM low (the image engine is a separate process that has exited by then); 16 px of
-    // overlap on each side is discarded so tile seams do not show.
-    private const int Tile = 128;
-    private const int Pad = 16;
 
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     public static string ModelPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "TXT2IMG", "Models", "real-esrgan", "real_esrgan_x4.onnx");
+        "TXT2IMG", "Models", "real-esrgan", "RealESRGAN_x4plus.pth");
 
     /// <summary>Upscales to <paramref name="targetLongEdge"/> px on the long edge. Returns the input if it is already that large.</summary>
     public static async Task<byte[]> UpscaleAsync(byte[] pngBytes, int targetLongEdge, IProgress<string>? status = null, bool pixelArt = false, IProgress<double>? progress = null)
@@ -36,68 +26,29 @@ public static class ImageUpscale
         await Gate.WaitAsync();
         try
         {
-            using var input = new InMemoryRandomAccessStream();
-            await input.WriteAsync(pngBytes.AsBuffer());
-            input.Seek(0);
-            var decoder = await BitmapDecoder.CreateAsync(input);
-            int w = (int)decoder.PixelWidth, h = (int)decoder.PixelHeight;
+            var (src, w, h) = Pixels.Decode(pngBytes);
             if (w == 0 || h == 0 || Math.Max(w, h) >= targetLongEdge)
                 return pngBytes;
 
+            double grow = targetLongEdge / (double)Math.Max(w, h);
+            int newW = Math.Max(1, (int)Math.Round(w * grow)), newH = Math.Max(1, (int)Math.Round(h * grow));
+
+            // Pixel Art: hard-edged enlargement (blocks stay blocks); the AI model would smooth them away.
             if (pixelArt)
-                return await ResizeNearestAsync(decoder, w, h, targetLongEdge);
+                return Pixels.Encode(Pixels.Resize(src, w, h, newW, newH, nearest: true), newW, newH);
 
             await EnsureModelAsync(status);
+            var (big, bigW, bigH) = Pixels.Decode(await RunEngineAsync(pngBytes, progress));
 
-            var pixelData = await decoder.GetPixelDataAsync(
-                BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, new BitmapTransform(),
-                ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
-            var src = pixelData.DetachPixelData();
-
-            var big = await Task.Run(() => RunTiles(src, w, h, progress));
-
-            // 4x result -> PNG -> Fant resize to the requested long edge.
-            using var bigStream = new InMemoryRandomAccessStream();
-            var enc = await BitmapEncoder.CreateAsync(BitmapEncoder.BmpEncoderId, bigStream);
-            enc.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, (uint)(w * Scale), (uint)(h * Scale),
-                decoder.DpiX, decoder.DpiY, big);
-            await enc.FlushAsync();
-            bigStream.Seek(0);
-
-            var bigDecoder = await BitmapDecoder.CreateAsync(bigStream);
-            double k = targetLongEdge / (double)Math.Max(w * Scale, h * Scale);
-            var transform = new BitmapTransform
+            return await Task.Run(() =>
             {
-                ScaledWidth = (uint)Math.Max(1, Math.Round(w * Scale * k)),
-                ScaledHeight = (uint)Math.Max(1, Math.Round(h * Scale * k)),
-                InterpolationMode = BitmapInterpolationMode.Fant,
-            };
-            var final = await bigDecoder.GetPixelDataAsync(
-                BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, transform,
-                ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
-            var finalPx = final.DetachPixelData();
-
-            // Real-ESRGAN gives crisp edges but smooths away fine texture (pores, grain, paper fibre).
-            // Plain-resize the original to the same size and add back its fine detail on top of the AI result.
-            var plainPx = (await decoder.GetPixelDataAsync(
-                BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore,
-                new BitmapTransform { ScaledWidth = transform.ScaledWidth, ScaledHeight = transform.ScaledHeight, InterpolationMode = BitmapInterpolationMode.Fant },
-                ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage)).DetachPixelData();
-            await Task.Run(() => AddBackTexture(finalPx, plainPx, (int)transform.ScaledWidth, (int)transform.ScaledHeight,
-                scale: targetLongEdge / (double)Math.Max(w, h)));
-
-            using var output = new InMemoryRandomAccessStream();
-            var enc2 = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, output);
-            enc2.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, transform.ScaledWidth, transform.ScaledHeight,
-                decoder.DpiX, decoder.DpiY, finalPx);
-            await enc2.FlushAsync();
-
-            var reader = new DataReader(output.GetInputStreamAt(0));
-            var size = (uint)output.Size;
-            await reader.LoadAsync(size);
-            var result = new byte[size];
-            reader.ReadBytes(result);
-            return result;
+                var finalPx = Pixels.Resize(big, bigW, bigH, newW, newH);
+                // Real-ESRGAN gives crisp edges but smooths away fine texture (pores, grain, paper fibre).
+                // Plain-resize the original to the same size and add back its fine detail on top of the AI result.
+                var plainPx = Pixels.Resize(src, w, h, newW, newH);
+                AddBackTexture(finalPx, plainPx, newW, newH, grow);
+                return Pixels.Encode(finalPx, newW, newH);
+            });
         }
         finally
         {
@@ -105,93 +56,51 @@ public static class ImageUpscale
         }
     }
 
-    /// <summary>Pixel Art: hard-edged enlargement (blocks stay blocks); the AI model would smooth them away.</summary>
-    private static async Task<byte[]> ResizeNearestAsync(BitmapDecoder decoder, int w, int h, int targetLongEdge)
+    // sd-cli's upscale mode prints "done/total" as it works through the tiles.
+    private static async Task<byte[]> RunEngineAsync(byte[] png, IProgress<double>? progress)
     {
-        var k = targetLongEdge / (double)Math.Max(w, h);
-        var transform = new BitmapTransform
+        await EngineStore.EnsureRuntimeAsync();
+        var folder = Path.Combine(Path.GetTempPath(), "TXT2IMG");
+        Directory.CreateDirectory(folder);
+        var id = Guid.NewGuid().ToString("N");
+        string input = Path.Combine(folder, $"up-{id}.png"), output = Path.Combine(folder, $"up-{id}-x{Scale}.png");
+        try
         {
-            ScaledWidth = (uint)Math.Max(1, Math.Round(w * k)),
-            ScaledHeight = (uint)Math.Max(1, Math.Round(h * k)),
-            InterpolationMode = BitmapInterpolationMode.NearestNeighbor,
-        };
-        var data = await decoder.GetPixelDataAsync(
-            BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, transform,
-            ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+            await File.WriteAllBytesAsync(input, png);
+            var psi = EngineStore.StartInfo(EngineStore.RuntimeExe);
+            foreach (var a in new[] { "-M", "upscale", "--upscale-model", ModelPath, "-i", input, "-o", output })
+                psi.ArgumentList.Add(a);
 
-        using var output = new InMemoryRandomAccessStream();
-        var enc = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, output);
-        enc.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, transform.ScaledWidth, transform.ScaledHeight,
-            decoder.DpiX, decoder.DpiY, data.DetachPixelData());
-        await enc.FlushAsync();
-
-        var reader = new DataReader(output.GetInputStreamAt(0));
-        var size = (uint)output.Size;
-        await reader.LoadAsync(size);
-        var result = new byte[size];
-        reader.ReadBytes(result);
-        return result;
-    }
-
-    private static byte[] RunTiles(byte[] bgra, int w, int h, IProgress<double>? progress)
-    {
-        var options = new SessionOptions();
-        try { options.AppendExecutionProvider_DML(0); } catch { /* falls back to CPU below */ }
-        options.AppendExecutionProvider_CPU();
-        using var session = new InferenceSession(ModelPath, options);
-
-        int outW = w * Scale, outH = h * Scale;
-        var outPx = new byte[outW * outH * 4];
-        int tilesX = (w + Tile - 1) / Tile, tilesY = (h + Tile - 1) / Tile, done = 0;
-
-        for (int ty = 0; ty < h; ty += Tile)
-        for (int tx = 0; tx < w; tx += Tile)
-        {
-            int x0 = Math.Max(0, tx - Pad), y0 = Math.Max(0, ty - Pad);
-            int x1 = Math.Min(w, tx + Tile + Pad), y1 = Math.Min(h, ty + Tile + Pad);
-            int tw = x1 - x0, th = y1 - y0;
-
-            var t = new DenseTensor<float>(new[] { 1, 3, th, tw });
-            var tin = t.Buffer.Span;
-            int plane = th * tw;
-            for (int y = 0; y < th; y++)
-            for (int x = 0; x < tw; x++)
+            var log = new Queue<string>();
+            void Read(string? line)
             {
-                int i = ((y0 + y) * w + (x0 + x)) * 4; // BGRA
-                int d = y * tw + x;
-                tin[d] = bgra[i + 2] / 255f;
-                tin[plane + d] = bgra[i + 1] / 255f;
-                tin[2 * plane + d] = bgra[i] / 255f;
-            }
-
-            using var res = session.Run(new[] { NamedOnnxValue.CreateFromTensor("input", t) });
-            var o = (DenseTensor<float>)res.First().AsTensor<float>();
-            var tout = o.Buffer.Span;
-            int ow = tw * Scale, oplane = th * Scale * ow;
-
-            int cx0 = tx - x0, cy0 = ty - y0;
-            int cw = Math.Min(Tile, w - tx), ch = Math.Min(Tile, h - ty);
-            for (int y = 0; y < ch * Scale; y++)
-            {
-                int srcRow = (cy0 * Scale + y) * ow + cx0 * Scale;
-                int dstRow = ((ty * Scale + y) * outW + tx * Scale) * 4;
-                for (int x = 0; x < cw * Scale; x++)
+                if (line is null) return;
+                var tiles = System.Text.RegularExpressions.Regex.Match(line, @"\b(\d+)/(\d+)\b");
+                if (tiles.Success && int.TryParse(tiles.Groups[2].Value, out var total) && total > 0)
+                    progress?.Report(Math.Min(1.0, int.Parse(tiles.Groups[1].Value) / (double)total));
+                lock (log)
                 {
-                    int s = srcRow + x, d = dstRow + x * 4;
-                    outPx[d] = ToByte(tout[2 * oplane + s]);
-                    outPx[d + 1] = ToByte(tout[oplane + s]);
-                    outPx[d + 2] = ToByte(tout[s]);
-                    outPx[d + 3] = 255;
+                    log.Enqueue(line);
+                    while (log.Count > 6) log.Dequeue();
                 }
             }
 
-            progress?.Report(++done / (double)(tilesX * tilesY));
+            using var process = new Process { StartInfo = psi };
+            process.OutputDataReceived += (_, e) => Read(e.Data);
+            process.ErrorDataReceived += (_, e) => Read(e.Data);
+            process.Start();
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            await process.WaitForExitAsync();
+            if (process.ExitCode != 0 || !File.Exists(output))
+                throw new InvalidOperationException($"The upscaler stopped (exit code {process.ExitCode}).\n\n{string.Join('\n', log)}");
+            return await File.ReadAllBytesAsync(output);
         }
-
-        return outPx;
+        finally
+        {
+            try { File.Delete(input); File.Delete(output); } catch { /* temp files */ }
+        }
     }
-
-    private static byte ToByte(float v) => (byte)Math.Clamp(v * 255f + 0.5f, 0f, 255f);
 
     private const float TextureGain = 0.9f;
 

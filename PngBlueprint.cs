@@ -1,7 +1,3 @@
-using Windows.Graphics.Imaging;
-using Windows.Storage.Streams;
-using System.Runtime.InteropServices.WindowsRuntime;
-
 namespace TXT2IMG;
 
 // Blueprint is white lines on blue paper. Models still draw animals as full-color photographs on that paper
@@ -10,20 +6,9 @@ namespace TXT2IMG;
 // picture stays blue and white. Blue pixels (the paper, the lines) are left exactly as drawn.
 public static class PngBlueprint
 {
-    public static async Task<byte[]> ConvertAsync(byte[] pngBytes)
+    public static Task<byte[]> ConvertAsync(byte[] pngBytes) => Task.Run(() =>
     {
-        using var input = new InMemoryRandomAccessStream();
-        await input.WriteAsync(pngBytes.AsBuffer());
-        input.Seek(0);
-
-        var decoder = await BitmapDecoder.CreateAsync(input);
-        var pixelData = await decoder.GetPixelDataAsync(
-            BitmapPixelFormat.Bgra8,
-            BitmapAlphaMode.Premultiplied,
-            new BitmapTransform(),
-            ExifOrientationMode.IgnoreExifOrientation,
-            ColorManagementMode.DoNotColorManage);
-        var pixels = pixelData.DetachPixelData();
+        var (pixels, width, height) = Pixels.Decode(pngBytes);
 
         Parallel.For(0, pixels.Length / 4, p =>
         {
@@ -51,23 +36,6 @@ public static class PngBlueprint
             pixels[i + 2] = (byte)((0.10f * (1f - t) + t) * 255f);
         });
 
-        using var output = new InMemoryRandomAccessStream();
-        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, output);
-        encoder.SetPixelData(
-            BitmapPixelFormat.Bgra8,
-            BitmapAlphaMode.Premultiplied,
-            decoder.PixelWidth,
-            decoder.PixelHeight,
-            decoder.DpiX,
-            decoder.DpiY,
-            pixels);
-        await encoder.FlushAsync();
-
-        var reader = new DataReader(output.GetInputStreamAt(0));
-        var size = (uint)output.Size;
-        await reader.LoadAsync(size);
-        var result = new byte[size];
-        reader.ReadBytes(result);
-        return result;
-    }
+        return Pixels.Encode(pixels, width, height);
+    });
 }

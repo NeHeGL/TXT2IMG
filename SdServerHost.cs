@@ -130,16 +130,7 @@ public static class SdServerHost
 
         StopCore(); // different engine picked (or the server died): unload the old one first
 
-        var psi = new ProcessStartInfo(Path.Combine(EngineStore.RuntimeFolder, "sd-server.exe"))
-        {
-            WorkingDirectory = EngineStore.RuntimeFolder,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-        };
+        var psi = EngineStore.StartInfo(Path.Combine(EngineStore.RuntimeFolder, EngineStore.Program("sd-server")));
         foreach (var a in SdCppGenerator.ModelArgs(engine)) psi.ArgumentList.Add(a);
         foreach (var a in SdCppGenerator.CommonArgs) psi.ArgumentList.Add(a);
         _port = FreePort();
@@ -216,6 +207,8 @@ public static class SdServerHost
 
     private static void KillWithApp(Process process)
     {
+        if (!OperatingSystem.IsWindows())
+            return; // elsewhere the server is stopped when the app exits (see Program)
         try
         {
             if (_job == IntPtr.Zero)

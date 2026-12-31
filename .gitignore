@@ -7,3 +7,5 @@ publish/
 *.pfx
 backups/
 tools/
+build/
+/TXT2IMG

@@ -1,5 +1,7 @@
 @echo off
 setlocal
+set "DOTNET_CLI_TELEMETRY_OPTOUT=1"
+set "AVALONIA_TELEMETRY_OPTOUT=1"
 title TXT2IMG - Build
 
 cd /d "%~dp0"
@@ -29,7 +31,8 @@ if errorlevel 1 (
 )
 
 echo  [INFO] Publishing Release build (win-x64)...
-dotnet publish TXT2IMG.csproj -c Release -r win-x64 --self-contained true -p:WindowsPackageType=None -o publish
+if exist publish rmdir /s /q publish
+dotnet publish TXT2IMG.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish
 if errorlevel 1 (
     echo.
     echo  [ERROR] Build failed. See errors above.
@@ -40,7 +43,7 @@ if errorlevel 1 (
 rem Debug symbols and import libraries are not needed to run the app
 powershell -NoProfile -Command "Get-ChildItem publish -Recurse -Include *.pdb,*.Debug.dll,*.lib | Remove-Item -Force"
 
-rem The image engine (stable-diffusion.cpp, downloaded on first use) and onnxruntime need the Visual C++
+rem The image engine (stable-diffusion.cpp, downloaded on first use) needs the Visual C++
 rem runtime. Ship Microsoft's redistributable DLLs with the app (app-local deployment) so nobody has to
 rem install the VC++ Redistributable; the app copies them next to the engine. Needs Visual Studio or its
 rem Build Tools (any edition) with the C++ workload, which GitHub's Windows runners have.

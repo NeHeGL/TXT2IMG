@@ -14,7 +14,37 @@ public static class EngineStore
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TXT2IMG", "Engines");
 
     public static string RuntimeFolder => Path.Combine(Root, "runtime");
-    public static string RuntimeExe => Path.Combine(RuntimeFolder, "sd-cli.exe");
+    public static string RuntimeExe => Path.Combine(RuntimeFolder, Program("sd-cli"));
+
+    public static string Program(string name) => OperatingSystem.IsWindows() ? name + ".exe" : name;
+
+    /// <summary>How an engine program is started: hidden, output captured, its libraries found beside it.</summary>
+    public static System.Diagnostics.ProcessStartInfo StartInfo(string path)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo(path)
+        {
+            WorkingDirectory = RuntimeFolder,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8,
+        };
+        if (!OperatingSystem.IsWindows())
+            psi.Environment[OperatingSystem.IsMacOS() ? "DYLD_LIBRARY_PATH" : "LD_LIBRARY_PATH"] = RuntimeFolder;
+        return psi;
+    }
+
+    /// <summary>Fetches the engine itself when only upscaling is asked for before any picture was made.</summary>
+    public static async Task EnsureRuntimeAsync()
+    {
+        if (File.Exists(RuntimeExe))
+            return;
+        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
+        await DownloadAsync(http, Engines.Runtime, null, default);
+        ExtractRuntime();
+    }
 
     /// <summary>True on cards with little VRAM: they get the 4-bit model files.</summary>
     public static bool UseSmallModel { get; set; }
@@ -84,7 +114,7 @@ public static class EngineStore
     /// </summary>
     public static void EnsureVcRuntime()
     {
-        if (!Directory.Exists(RuntimeFolder))
+        if (!OperatingSystem.IsWindows() || !Directory.Exists(RuntimeFolder))
             return;
         var shipped = Directory.EnumerateFiles(AppContext.BaseDirectory, "*.dll")
             .Where(p => Path.GetFileName(p) is var n &&
@@ -105,11 +135,26 @@ public static class EngineStore
     private static void ExtractRuntime()
     {
         var zipPath = PathOf(Engines.Runtime);
-        // The archive is flat (sd-cli.exe and its DLLs); extract next to the zip, then drop the zip.
+        // The archive is flat (sd-cli and its libraries); extract next to the zip, then drop the zip.
         ZipFile.ExtractToDirectory(zipPath, RuntimeFolder, overwriteFiles: true);
+        if (!OperatingSystem.IsWindows())
+            MakeRunnable();
         File.Delete(zipPath);
         if (!File.Exists(RuntimeExe))
-            throw new InvalidDataException("The image engine download did not contain sd-cli.exe.");
+            throw new InvalidDataException("The image engine download did not contain sd-cli.");
+    }
+
+    // The two programs must be runnable, whatever the download recorded.
+    private static void MakeRunnable()
+    {
+#pragma warning disable CA1416 // not reached on Windows
+        foreach (var name in new[] { "sd-cli", "sd-server" })
+        {
+            var path = Path.Combine(RuntimeFolder, name);
+            if (File.Exists(path))
+                File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.UserExecute);
+        }
+#pragma warning restore CA1416
     }
 
     private static async Task DownloadAsync(HttpClient http, EngineFile file, IProgress<long>? progress, CancellationToken ct)

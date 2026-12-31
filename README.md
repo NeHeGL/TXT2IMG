@@ -2,7 +2,9 @@
 
 **2026 Jeff Molofee (NeHe)**
 
-**Type a sentence. Get five pictures. Two world-class AI models, one simple Windows app.**
+**Type a sentence. Get five pictures. Two world-class AI models, one simple app.**
+
+Runs on Windows, Linux and macOS. **Windows** is tested most. **Linux** is tested on Ubuntu, but not yet with a graphics card. **macOS** is untested.
 
 TXT2IMG turns a text prompt into images on your own graphics card, with 76 hand-tuned art styles, one-click upscaling to 8K, and a choice between two very different image models, **FLUX.2 Klein** and **SDXL**, one dropdown apart. No account, no API keys, no Python, no command line, no cloud. Download, extract, run.
 
@@ -98,7 +100,7 @@ Two open models run locally through [stable-diffusion.cpp](https://github.com/le
 - **FLUX.2 Klein 4B** — 8 steps at CFG 1.2: sharp, with strong prompt following. About 7 GB for the full 8-bit model; cards under 10 GB of video memory automatically get the 4-bit file (about 5 GB in total), which is visually the same.
 - **SDXL (DreamShaper XL Lightning)** — 6 steps: rich, detailed artwork. One 6.9 GB file with its own text encoders and VAE, drawn at about 1 megapixel (bigger pictures come from Upscale).
 
-Each model downloads the first time you pick it and generate, into `%LocalAppData%\TXT2IMG\Engines\`, with no account or login.
+Each model downloads the first time you pick it and generate, into `%LocalAppData%\TXT2IMG\Engines\` (`~/.local/share/TXT2IMG` on Linux), with no account or login.
 
 Everything the app downloads is free to use: Klein 4B (Apache-2.0), the Qwen3-4B text encoder (Apache-2.0), stable-diffusion.cpp (MIT), the Real-ESRGAN upscaler (BSD-3-Clause) and DreamShaper XL Lightning (CreativeML OpenRAIL++-M, which allows commercial use but carries use-based restrictions, unlike the others). Models with a non-commercial license were left out on purpose.
 
@@ -110,7 +112,7 @@ Measured on an RTX 5090: 1080p takes about 7 seconds a picture and 2K about 10, 
 
 - **Native size is limited by total pixels, about 3.7 MP.** Tested on four prompt types (animal, portrait, scene, group) at three aspect ratios: up to 3.7 MP every picture was clean; at 6.5 MP hair and faces soften; at 8.3 MP everything smears and a subject can double. The picker therefore offers only sizes inside that budget for the chosen aspect ratio, and **Upscale** produces 2K, 4K and 8K.
 - **Built for 8 GB cards too.** With 8 GB free, anything above 1080p spilled into system RAM and took about 200 s instead of 9 s, so cards under 10 GB stop at 1080p and use the 4-bit model; Upscale covers bigger sizes. Those cards run one process per picture, so the GPU is free for the upscaler between pictures.
-- **A resident engine server on cards with 10 GB or more.** The selected engine stays loaded until you close the app or switch engines (Klein 3.3 s to 0.9 s per 640 px picture, SDXL 5.9 s to 2.4 s per 1024 px picture, pixel-identical output). It is tied to a Windows job object so it can never outlive the app, and a failed or hung server is restarted and the picture retried.
+- **A resident engine server on cards with 10 GB or more.** The selected engine stays loaded until you close the app or switch engines (Klein 3.3 s to 0.9 s per 640 px picture, SDXL 5.9 s to 2.4 s per 1024 px picture, pixel-identical output). It is stopped when the app closes, and a failed or hung server is restarted and the picture retried.
 - **Klein runs 8 steps at CFG 1.2**, which gave noticeably fewer extra limbs and tails than the faster 4-step setting. SDXL has per-style guidance and short per-style negative prompts where they measurably help.
 - **The look is part of the pixels for some styles.** Greyscale, Film Noir, Zentangle, Pencil Sketch and Scratchboard are converted to true grayscale, Blueprint keeps everything blue and white, Pixel Art gets a real pixel grid, Comic Book gets Ben-Day halftone dots, and Line Art is reduced to outlines, because prompts alone do not enforce those looks.
 - **People prompts vary.** When your prompt is about people, each of the five results gets a small hint about age, hair and clothing so the set is not five copies of one person.
@@ -118,6 +120,12 @@ Measured on an RTX 5090: 1080p takes about 7 seconds a picture and 2K about 10, 
 ---
 
 ## What's new
+
+### v3.0.0
+
+- **One app for Windows, Linux and macOS**, with the interface rebuilt in [Avalonia](https://avaloniaui.net/). The Windows download is now one program plus the Microsoft runtime files.
+- **Upscale** now runs in the image engine itself, on the graphics card on every system. It downloads a new 64 MB model the first time.
+- **Fixed:** switching to SDXL no longer drops the resolution to 240p.
 
 ### v2.0.7
 
@@ -160,6 +168,7 @@ Earlier releases (v1.1.x) added the style system, the "New Variation" button, bl
 ## Requirements
 
 - Windows 10 or 11 (x64) and a graphics card with Vulkan support (NVIDIA, AMD or Intel). Tested from **8 GB to 32 GB** of video memory; 16 GB is the design target, and cards under 10 GB automatically get the smaller 4-bit Klein file.
+- Linux (x86-64) with a Vulkan graphics driver; the engine download is built for Ubuntu 26.04. Or an Apple silicon Mac (untested).
 - About 8 to 12 GB of free disk per model (a one-time download that resumes if interrupted).
 
 ---
@@ -176,27 +185,30 @@ TXT2IMG is a one-person project and it gets better with other people's eyes.
 
 ## Building from source
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) with the Windows App SDK workload.
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
-**To produce a distributable `.exe`** (the same self-contained build used for GitHub Releases), run **`build_windows.bat`** from the project root; it publishes a Release, self-contained `win-x64` build to `publish\TXT2IMG.exe`.
+**Windows:** run **`build_windows.bat`** (the same build used for GitHub Releases). The program is `publish\TXT2IMG.exe`.
 
-**For development**, open `TXT2IMG.csproj` in Visual Studio, or from a terminal:
+**Linux and macOS:**
 
-```bat
-dotnet build TXT2IMG.csproj
+```sh
+sh build_linux.sh    # Linux; on Ubuntu and Debian it installs what is missing
+sh build_mac.sh      # macOS, untested
 ```
 
-It targets `net10.0-windows10.0.19041.0` with WinUI 3.
+Then run `./TXT2IMG`.
 
 ---
 
 ## Project layout
 
-- [Program.cs](Program.cs) / [App.xaml](App.xaml) / [App.xaml.cs](App.xaml.cs) — application entry point
-- [MainWindow.xaml](MainWindow.xaml) / [MainWindow.xaml.cs](MainWindow.xaml.cs) — main UI and generation flow
+- [Program.cs](Program.cs) — application entry point
+- [MainWindow.cs](MainWindow.cs) — main UI and generation flow
+- [Clipboard.cs](Clipboard.cs) — copying a picture, for each system
+- [Pixels.cs](Pixels.cs) — reading, resizing and writing PNG pixels
 - [Engines.cs](Engines.cs) — the model catalog: file URLs, sizes, steps, guidance and the native pixel budget
 - [EngineStore.cs](EngineStore.cs) — first-use download (resumable, size-checked) of the runtime, text encoder and model
-- [SdServerHost.cs](SdServerHost.cs) — the resident stable-diffusion.cpp server (kept loaded between pictures, tied to a job object)
+- [SdServerHost.cs](SdServerHost.cs) — the resident stable-diffusion.cpp server (kept loaded between pictures)
 - [SdCppGenerator.cs](SdCppGenerator.cs) — generation requests, the one-process-per-picture fallback, and img2img variation
 - [EngineStyles.cs](EngineStyles.cs) — per-style wording, per-engine overrides, negatives and guidance
 - [GpuCapabilitiesProbe.cs](GpuCapabilitiesProbe.cs) — dedicated video memory, to choose the 8-bit or 4-bit Klein file
@@ -205,6 +217,7 @@ It targets `net10.0-windows10.0.19041.0` with WinUI 3.
 - [PngSanity.cs](PngSanity.cs) / [PngTextChunk.cs](PngTextChunk.cs) — blank-image detection, PNG size helpers and metadata
 - [CrashLog.cs](CrashLog.cs) — fatal-error logging
 - [build_windows.bat](build_windows.bat) — Release publish to `publish\TXT2IMG.exe`
+- [build_linux.sh](build_linux.sh) / [build_mac.sh](build_mac.sh) — the same for Linux and macOS
 
 ---
 

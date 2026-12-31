@@ -16,6 +16,8 @@ public static class GpuCapabilitiesProbe
 {
     public static GpuCapabilities Detect()
     {
+        if (!OperatingSystem.IsWindows())
+            return DetectElsewhere();
         try
         {
             using var factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
@@ -27,6 +29,37 @@ public static class GpuCapabilitiesProbe
         {
             return new GpuCapabilities(0, "Unknown");
         }
+    }
+
+    // Linux: NVIDIA's own tool, else what AMD and Intel drivers publish. Unknown (0) means the full-size models.
+    private static GpuCapabilities DetectElsewhere()
+    {
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("nvidia-smi", "--query-gpu=memory.total,name --format=csv,noheader,nounits")
+            {
+                RedirectStandardOutput = true, UseShellExecute = false,
+            };
+            using var process = System.Diagnostics.Process.Start(psi)!;
+            var first = process.StandardOutput.ReadLine()?.Split(", ", 2);
+            process.WaitForExit(5000);
+            if (first is { Length: 2 } && ulong.TryParse(first[0], out var megabytes))
+                return new GpuCapabilities(megabytes * 1024 * 1024, first[1]);
+        }
+        catch { /* no NVIDIA driver */ }
+
+        ulong best = 0;
+        try
+        {
+            foreach (var card in Directory.EnumerateDirectories("/sys/class/drm", "card*"))
+            {
+                var file = Path.Combine(card, "device", "mem_info_vram_total");
+                if (File.Exists(file) && ulong.TryParse(File.ReadAllText(file).Trim(), out var bytes))
+                    best = Math.Max(best, bytes);
+            }
+        }
+        catch { /* no such folder (macOS) */ }
+        return new GpuCapabilities(best, "Unknown");
     }
 
     private static (ulong Vram, string Name)? TryGetHighPerformanceAdapter(IDXGIFactory1 _)

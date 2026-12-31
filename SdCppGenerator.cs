@@ -165,16 +165,7 @@ public sealed class SdCppGenerator : IImageGenerator
         var engine = request.Engine;
         var outPath = Path.Combine(workFolder, $"out-{Guid.NewGuid():N}.png");
 
-        var psi = new ProcessStartInfo(EngineStore.RuntimeExe)
-        {
-            WorkingDirectory = EngineStore.RuntimeFolder,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-        };
+        var psi = EngineStore.StartInfo(EngineStore.RuntimeExe);
 
         // ArgumentList keeps the prompt intact (quotes, punctuation) with no shell quoting involved.
         void Add(params string[] a) { foreach (var s in a) psi.ArgumentList.Add(s); }

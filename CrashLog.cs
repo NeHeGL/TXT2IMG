@@ -2,10 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace TXT2IMG;
 
-// WinUI3 fails fast (silent process termination, no dialog) when an exception
-// crosses back into the native message loop instead of showing the usual .NET
-// "Unhandled exception" behavior. MessageBoxW is used here specifically because
-// it doesn't depend on XAML/WinRT being in a working state, unlike a XAML dialog.
+// A crash is written to crash.log beside the program; on Windows it is also shown.
 internal static class CrashLog
 {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -14,16 +11,19 @@ internal static class CrashLog
     public static void ReportFatal(Exception? ex)
     {
         var message = ex?.ToString() ?? "Unknown fatal error (no exception object).";
+        Console.Error.WriteLine(message);
 
         try
         {
-            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "crash.log"), $"{DateTime.Now:O}\n{message}\n");
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory, "crash.log"),
+                $"{DateTime.Now:O}\n{message}\n");
         }
         catch
         {
             // Best-effort logging only - must not mask the original crash.
         }
 
-        MessageBoxW(0, message, "TXT2IMG - Fatal Error", 0x10 /* MB_ICONERROR */);
+        if (OperatingSystem.IsWindows())
+            MessageBoxW(0, message, "TXT2IMG - Fatal Error", 0x10 /* MB_ICONERROR */);
     }
 }

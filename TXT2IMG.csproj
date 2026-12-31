@@ -1,47 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
-    <UseWinUI>true</UseWinUI>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Keep local scratch folders from compiling into the app if recreated. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);backups\**;tools\**</DefaultItemExcludes>
-    <ApplicationId>f1fa6523-9c26-4dc5-a6bf-4bcf9fbb5bcd</ApplicationId>
+    <DefaultItemExcludes>$(DefaultItemExcludes);backups\**;tools\**;publish\**;build\**</DefaultItemExcludes>
     <OutputType>WinExe</OutputType>
-    <WindowsPackageType>None</WindowsPackageType>
-    <SelfContained>false</SelfContained>
-    <!-- The Windows App SDK runtime ships inside the app folder, so nothing has to be installed. -->
-    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <AssemblyName>TXT2IMG</AssemblyName>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <Version>3.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="Assets\AppIcon.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
-    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.24.4" />
+    <PackageReference Include="Avalonia" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.24" />
+    <!-- graphics card memory on Windows -->
     <PackageReference Include="Vortice.DXGI" Version="3.8.3" />
   </ItemGroup>
 
-  <!-- dotnet publish does not carry the compiled XAML (*.xbf) build artifacts into its output for
-       unpackaged WinUI3 apps (no resources.pri is generated for this project, so the app loads XAML
-       pages from these loose files at runtime) - without this, MainWindow fails to load at startup
-       with an unhelpful "XamlParseException: XAML parsing failed." and no further detail. -->
-  <Target Name="IncludeXbfInPublish" BeforeTargets="ComputeFilesToPublish">
-    <ItemGroup>
-      <!-- Only this build's output folder: older target-framework folders left under bin\ would
-           otherwise add a second copy of each file and fail the publish with NETSDK1152. -->
-      <_CompiledXbf Include="$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(OutDir)'))*.xbf" />
-      <ResolvedFileToPublish Include="@(_CompiledXbf)">
-        <RelativePath>%(Filename)%(Extension)</RelativePath>
-      </ResolvedFileToPublish>
-    </ItemGroup>
-    <Message Importance="high" Text="IncludeXbfInPublish: found @(_CompiledXbf-&gt;Count()) xbf file(s)" />
-  </Target>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\AppIcon.ico" LogicalName="AppIcon.ico" />
+  </ItemGroup>
 </Project>
