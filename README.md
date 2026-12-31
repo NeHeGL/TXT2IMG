@@ -1,37 +1,9 @@
 # TXT2IMG
 
-## Easy setup (from the source code)
+## Setup (from the source code)
 
-Download the source (**Code**, then **Download ZIP**) and unzip it. Then:
-
-- **Windows:** double-click `setup.bat`.
-- **Linux and macOS:** run `sh setup.sh`.
-
-A small window offers **Start app**, **Build single program** and **Add shortcuts**. It installs what is needed, and asks before installing Python or other tools.
-The menu itself runs on Python; if you only want to build, you can run the build script directly instead.
-
-**2026 Jeff Molofee (NeHe)**
-
-**Type a sentence. Get five pictures. Two world-class AI models, one simple app.**
-
-Runs on Windows, Linux and macOS. **Windows** is tested most. **Linux** is tested on Ubuntu, but not yet with a graphics card. **macOS** is untested.
-
-TXT2IMG turns a text prompt into images on your own graphics card, with 76 hand-tuned art styles, one-click upscaling to 8K, and a choice between two very different image models, **FLUX.2 Klein** and **SDXL**, one dropdown apart. No account, no API keys, no Python, no command line, no cloud. Download, extract, run.
-
----
-
-<p align="center"><img src="app_image.jpg" width="640" alt="TXT2IMG: prompt, model, style, aspect ratio, resolution and upscale controls above a large preview and five results"></p>
-
-<p align="center"><b>Two models, one app. Every picture below was made in TXT2IMG, one prompt per tile.</b></p>
-
-<table>
-  <tr>
-    <td align="center" width="50%"><b>FLUX.2 Klein</b><br>sharp, precise, convincing materials<br><img src="docs/showcase-klein.jpg" alt="Sixteen FLUX.2 Klein images in different styles: X-ray dog, wax fruit bowl, voxel lighthouse, underwater girl, tilt-shift town, felt boat, embroidered fisherman, glass fruit bowl and more"></td>
-    <td align="center" width="50%"><b>SDXL</b><br>rich, painterly, dramatic<br><img src="docs/showcase-sdxl.jpg" alt="Sixteen SDXL images in different styles: X-ray dog, wax fruit bowl, voxel lighthouse, underwater girl, felt boat, stained glass lighthouse, lithophane bear and more"></td>
-  </tr>
-</table>
-
----
+Run `setup.bat` (Windows) or `sh setup.sh` (Linux, macOS). It prepares everything the first time, **builds the .exe** and can start it.
+macOS is untested.
 
 ## Download and go
 
@@ -197,23 +169,6 @@ TXT2IMG is a one-person project and it gets better with other people's eyes.
 
 ---
 
-## Building from source
-
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
-
-**Windows:** run **`build_windows.bat`** (the same build used for GitHub Releases). The program is `publish\TXT2IMG.exe`.
-
-**Linux and macOS:**
-
-```sh
-sh build_linux.sh    # Linux; on Ubuntu and Debian it installs what is missing
-sh build_mac.sh      # macOS, untested
-```
-
-Then run `./TXT2IMG`.
-
----
-
 ## Project layout
 
 - [Program.cs](Program.cs) — application entry point
@@ -230,8 +185,7 @@ Then run `./TXT2IMG`.
 - [PngGrayscale.cs](PngGrayscale.cs) / [PngBlueprint.cs](PngBlueprint.cs) / [PngPixelate.cs](PngPixelate.cs) / [PngHalftone.cs](PngHalftone.cs) / [PngLineArt.cs](PngLineArt.cs) (with [PixelArtFilter.cs](PixelArtFilter.cs), [ComicHalftoneFilter.cs](ComicHalftoneFilter.cs) and [LineArtFilter.cs](LineArtFilter.cs)) — the per-style finishing steps applied to the pixels
 - [PngSanity.cs](PngSanity.cs) / [PngTextChunk.cs](PngTextChunk.cs) — blank-image detection, PNG size helpers and metadata
 - [CrashLog.cs](CrashLog.cs) — fatal-error logging
-- [build_windows.bat](build_windows.bat) — Release publish to `publish\TXT2IMG.exe`
-- [build_linux.sh](build_linux.sh) / [build_mac.sh](build_mac.sh) — the same for Linux and macOS
+- [setup.bat](setup.bat) / [setup.sh](setup.sh) — prepare, run and build on each system
 
 ---
 
