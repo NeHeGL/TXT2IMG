@@ -9,3 +9,6 @@ backups/
 tools/
 build/
 /TXT2IMG
+
+# kept on this PC, not published
+/.cursor
