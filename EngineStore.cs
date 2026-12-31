@@ -78,7 +78,7 @@ public static class EngineStore
 
     /// <summary>
     /// sd.cpp's Windows build needs the Visual C++ runtime. The app ships those DLLs beside TXT2IMG.exe
-    /// (build.bat adds them); copy them next to sd-cli.exe and sd-server.exe, which load DLLs from their own
+    /// (build_windows.bat adds them); copy them next to sd-cli.exe and sd-server.exe, which load DLLs from their own
     /// folder first, so the engine runs on PCs without the VC++ Redistributable. Copies only what is missing
     /// or different, so it is cheap to call before every generation.
     /// </summary>

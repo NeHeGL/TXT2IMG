@@ -178,7 +178,7 @@ TXT2IMG is a one-person project and it gets better with other people's eyes.
 
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) with the Windows App SDK workload.
 
-**To produce a distributable `.exe`** (the same self-contained build used for GitHub Releases), run **`build.bat`** from the project root; it publishes a Release, self-contained `win-x64` build to `publish\TXT2IMG.exe`.
+**To produce a distributable `.exe`** (the same self-contained build used for GitHub Releases), run **`build_windows.bat`** from the project root; it publishes a Release, self-contained `win-x64` build to `publish\TXT2IMG.exe`.
 
 **For development**, open `TXT2IMG.csproj` in Visual Studio, or from a terminal:
 
@@ -204,7 +204,7 @@ It targets `net10.0-windows10.0.19041.0` with WinUI 3.
 - [PngGrayscale.cs](PngGrayscale.cs) / [PngBlueprint.cs](PngBlueprint.cs) / [PngPixelate.cs](PngPixelate.cs) / [PngHalftone.cs](PngHalftone.cs) / [PngLineArt.cs](PngLineArt.cs) (with [PixelArtFilter.cs](PixelArtFilter.cs), [ComicHalftoneFilter.cs](ComicHalftoneFilter.cs) and [LineArtFilter.cs](LineArtFilter.cs)) — the per-style finishing steps applied to the pixels
 - [PngSanity.cs](PngSanity.cs) / [PngTextChunk.cs](PngTextChunk.cs) — blank-image detection, PNG size helpers and metadata
 - [CrashLog.cs](CrashLog.cs) — fatal-error logging
-- [build.bat](build.bat) — Release publish to `publish\TXT2IMG.exe`
+- [build_windows.bat](build_windows.bat) — Release publish to `publish\TXT2IMG.exe`
 
 ---
 
